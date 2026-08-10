@@ -59,61 +59,61 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-gold: var(--gold);
-  --color-gold-soft: var(--gold-soft);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
 }
 
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.19 0.045 258);
-  --foreground: oklch(0.96 0.008 250);
-  --card: oklch(0.24 0.048 258);
-  --card-foreground: oklch(0.96 0.008 250);
-  --popover: oklch(0.24 0.048 258);
-  --popover-foreground: oklch(0.96 0.008 250);
-  --primary: oklch(0.81 0.13 87);
-  --primary-foreground: oklch(0.17 0.04 258);
-  --secondary: oklch(0.28 0.05 258);
-  --secondary-foreground: oklch(0.96 0.008 250);
-  --muted: oklch(0.27 0.045 258);
-  --muted-foreground: oklch(0.74 0.025 255);
-  --accent: oklch(0.86 0.1 90);
-  --accent-foreground: oklch(0.17 0.04 258);
+  --radius: 1rem;
+  --background: oklch(0.13 0.03 262);
+  --foreground: oklch(0.97 0.005 250);
+  --card: oklch(0.17 0.04 262);
+  --card-foreground: oklch(0.97 0.005 250);
+  --popover: oklch(0.17 0.04 262);
+  --popover-foreground: oklch(0.97 0.005 250);
+  --primary: oklch(0.62 0.21 262);
+  --primary-foreground: oklch(0.98 0.005 250);
+  --secondary: oklch(0.22 0.045 262);
+  --secondary-foreground: oklch(0.97 0.005 250);
+  --muted: oklch(0.22 0.04 262);
+  --muted-foreground: oklch(0.72 0.03 258);
+  --accent: oklch(0.7 0.18 258);
+  --accent-foreground: oklch(0.14 0.03 262);
   --destructive: oklch(0.6 0.22 25);
   --destructive-foreground: oklch(0.98 0.003 248);
-  --border: oklch(0.81 0.13 87 / 18%);
-  --input: oklch(0.81 0.13 87 / 22%);
-  --ring: oklch(0.81 0.13 87 / 55%);
-  --gold: oklch(0.81 0.13 87);
-  --gold-soft: oklch(0.88 0.08 92);
+  --border: oklch(0.7 0.18 258 / 16%);
+  --input: oklch(0.7 0.18 258 / 20%);
+  --ring: oklch(0.62 0.21 262 / 55%);
+  --brand: oklch(0.65 0.2 260);
+  --brand-soft: oklch(0.82 0.11 245);
   --gradient-page: radial-gradient(
       120% 80% at 50% -10%,
-      oklch(0.3 0.07 262) 0%,
-      transparent 60%
+      oklch(0.32 0.14 264) 0%,
+      transparent 62%
     ),
-    linear-gradient(180deg, oklch(0.19 0.045 258), oklch(0.15 0.038 258));
-  --gradient-gold: linear-gradient(135deg, oklch(0.72 0.11 78), oklch(0.9 0.09 95) 50%, oklch(0.68 0.12 74));
-  --gradient-cover: linear-gradient(160deg, oklch(0.29 0.06 260), oklch(0.2 0.045 258) 60%, oklch(0.16 0.04 258));
-  --shadow-cover: 0 24px 60px -24px oklch(0 0 0 / 70%);
-  --shadow-gold: 0 20px 60px -20px oklch(0.81 0.13 87 / 40%);
+    linear-gradient(180deg, oklch(0.12 0.03 262), oklch(0.07 0.02 262));
+  --gradient-brand: linear-gradient(135deg, oklch(0.55 0.22 264), oklch(0.82 0.11 245) 55%, oklch(0.6 0.2 262));
+  --gradient-cover: linear-gradient(160deg, oklch(0.24 0.08 264), oklch(0.14 0.04 262) 60%, oklch(0.09 0.025 262));
+  --shadow-cover: 0 24px 60px -24px oklch(0 0 0 / 80%);
+  --shadow-brand: 0 24px 70px -20px oklch(0.6 0.2 262 / 55%);
   --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --chart-1: oklch(0.81 0.13 87);
+  --chart-1: oklch(0.62 0.21 262);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.22 0.045 258);
-  --sidebar-foreground: oklch(0.96 0.008 250);
-  --sidebar-primary: oklch(0.81 0.13 87);
-  --sidebar-primary-foreground: oklch(0.17 0.04 258);
-  --sidebar-accent: oklch(0.28 0.05 258);
-  --sidebar-accent-foreground: oklch(0.96 0.008 250);
-  --sidebar-border: oklch(0.81 0.13 87 / 18%);
-  --sidebar-ring: oklch(0.81 0.13 87 / 55%);
+  --sidebar: oklch(0.16 0.035 262);
+  --sidebar-foreground: oklch(0.97 0.005 250);
+  --sidebar-primary: oklch(0.62 0.21 262);
+  --sidebar-primary-foreground: oklch(0.98 0.005 250);
+  --sidebar-accent: oklch(0.22 0.045 262);
+  --sidebar-accent-foreground: oklch(0.97 0.005 250);
+  --sidebar-border: oklch(0.7 0.18 258 / 16%);
+  --sidebar-ring: oklch(0.62 0.21 262 / 55%);
 }
 
 
@@ -165,15 +165,15 @@
   }
 }
 
-@utility text-gold-gradient {
-  background: var(--gradient-gold);
+@utility text-brand-gradient {
+  background: var(--gradient-brand);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-@utility hairline-gold {
-  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+@utility hairline-brand {
+  background: linear-gradient(90deg, transparent, var(--brand), transparent);
 }
 
 @utility cover-tile {
@@ -184,15 +184,15 @@
   background: var(--gradient-cover);
   box-shadow: var(--shadow-cover);
   transition:
-    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.5s ease;
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.45s ease;
 
   &::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(115deg, transparent 35%, oklch(1 0 0 / 12%) 50%, transparent 65%);
+    background: linear-gradient(115deg, transparent 35%, oklch(1 0 0 / 10%) 50%, transparent 65%);
     transform: translateX(-120%);
     transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
     pointer-events: none;
@@ -200,12 +200,36 @@
 
   &:hover {
     transform: translateY(-8px) scale(1.015);
-    border-color: var(--gold);
-    box-shadow: var(--shadow-gold);
+    border-color: color-mix(in oklab, var(--brand) 70%, transparent);
+    box-shadow: var(--shadow-brand);
   }
 
   &:hover::after {
     transform: translateX(120%);
   }
+
+  /* Efeito de "tecla pressionada" */
+  &:active {
+    transform: translateY(2px) scale(0.965);
+    box-shadow: 0 6px 18px -10px oklch(0 0 0 / 80%);
+    transition-duration: 0.09s;
+  }
 }
+
+@utility pressed-tile {
+  animation: key-press 0.28s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+@keyframes key-press {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(3px) scale(0.955);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
 
