@@ -31,26 +31,24 @@ export const Route = createFileRoute("/")({
   component: MemberArea,
 });
 
-// Plano do aluno (substituir por dado real quando houver backend)
 const plano: "mensal" | "anual" = "anual";
 
 type Area = {
   n: string;
   titulo: string;
-  tipo: string;
-  desc: string;
+  tag: string;
   cover: string;
   acao: "download" | "link";
   href: string;
   file?: string;
+  featured?: boolean;
 };
 
 const areas: Area[] = [
   {
     n: "01",
     titulo: "A Mente do Dinheiro",
-    tipo: "Ebook",
-    desc: "Baixar o PDF",
+    tag: "Ebook",
     cover: ebookCover.url,
     acao: "download",
     href: ebookPdf.url,
@@ -59,8 +57,7 @@ const areas: Area[] = [
   {
     n: "02",
     titulo: "Reprogramação Mental",
-    tipo: "Módulo de 7 dias",
-    desc: "Baixar o PDF",
+    tag: "Módulo de 7 dias",
     cover: moduloCover.url,
     acao: "download",
     href: moduloPdf.url,
@@ -69,8 +66,7 @@ const areas: Area[] = [
   {
     n: "03",
     titulo: "Desafio de 30 Dias",
-    tipo: "Programa",
-    desc: "desafio.dravix.com.br",
+    tag: "Programa",
     cover: desafioCover.url,
     acao: "link",
     href: "https://desafio.dravix.com.br",
@@ -78,8 +74,7 @@ const areas: Area[] = [
   {
     n: "04",
     titulo: "Diário Financeiro",
-    tipo: "Ferramenta",
-    desc: "diario.dravix.com.br",
+    tag: "Ferramenta",
     cover: diarioCover.url,
     acao: "link",
     href: "https://diario.dravix.com.br",
@@ -87,11 +82,11 @@ const areas: Area[] = [
   {
     n: "05",
     titulo: "Numa",
-    tipo: "Aplicativo de finanças",
-    desc: "analytic-flow-finance-path.base44.app",
+    tag: "Aplicativo de finanças",
     cover: numaCover.url,
     acao: "link",
     href: "https://analytic-flow-finance-path.base44.app",
+    featured: true,
   },
 ];
 
@@ -105,85 +100,123 @@ function MemberArea() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <Link to="/" className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-full border border-brand/40 font-display text-lg text-brand-soft">
-              D
-            </span>
-            <span className="font-display text-2xl tracking-[0.28em] text-brand-gradient">
+      <header className="sticky top-6 z-20 mx-auto max-w-6xl rounded-3xl border border-border bg-card/50 px-6 py-4 backdrop-blur-xl">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link
+              to="/"
+              className="font-display text-2xl font-black tracking-tighter text-foreground"
+            >
               DRAVIX
-            </span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-xs uppercase tracking-[0.22em] text-muted-foreground sm:inline">
-              Área de Membros
-            </span>
-            <span className="rounded-full border border-brand/35 bg-secondary/60 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-brand-soft">
+            </Link>
+            <div className="hidden h-4 w-px bg-border sm:block" />
+            <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-brand-soft">
               Plano {plano}
             </span>
           </div>
+          <div className="size-10 rounded-full bg-gradient-to-br from-primary to-accent border border-foreground/20 shadow-lg shadow-primary/20" />
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 pb-24 pt-14 sm:pt-24">
-        <section className="text-center">
-          <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">
-            Bem-vindo de volta
-          </p>
-          <h1 className="mt-5 font-display text-5xl leading-tight sm:text-6xl">
+      <main className="mx-auto max-w-6xl px-6 pb-24 pt-20">
+        <section className="py-8 text-center">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-6xl">
             Sua jornada <span className="text-brand-gradient">financeira</span> começa aqui
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+          <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
             Cinco áreas, uma só direção. Escolha por onde continuar hoje.
           </p>
-          <div className="mx-auto mt-10 h-px w-32 hairline-brand" />
         </section>
 
-        <section className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {areas.map((a) => {
             const isDownload = a.acao === "download";
-            const commonProps = {
-              className: `cover-tile group block text-left ${pressed === a.n ? "pressed-tile" : ""}`,
-              onClick: () => press(a.n),
-            };
+            const isPressed = pressed === a.n;
+            const baseClasses = `tech-card group block text-left ${isPressed ? "pressed-tile" : ""}`;
 
-            const inner = (
-              <>
-                <div className="relative aspect-[3/4] overflow-hidden">
-                  <img
-                    src={a.cover}
-                    alt={`Capa: ${a.titulo}`}
-                    loading="lazy"
-                    className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
-                </div>
-                <div className="flex items-center justify-between gap-3 border-t border-border/60 bg-card/60 px-5 py-4">
-                  <div className="min-w-0">
-                    <h2 className="truncate font-display text-xl leading-snug text-foreground">
+            const cover = (
+              <div className="relative aspect-[3/4] overflow-hidden">
+                <img
+                  src={a.cover}
+                  alt={`Capa: ${a.titulo}`}
+                  loading="lazy"
+                  className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent" />
+                <span className="pointer-events-none absolute bottom-4 left-4 rounded-md bg-background/80 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-brand-soft backdrop-blur-sm">
+                  {a.tag}
+                </span>
+              </div>
+            );
+
+            if (a.featured) {
+              return (
+                <a
+                  key={a.n}
+                  href={a.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${baseClasses} sm:col-span-2 lg:col-span-2 flex flex-col md:flex-row`}
+                  onClick={() => press(a.n)}
+                >
+                  <div className="relative h-64 shrink-0 overflow-hidden md:h-auto md:w-1/2">
+                    <img
+                      src={a.cover}
+                      alt={`Capa: ${a.titulo}`}
+                      loading="lazy"
+                      className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 via-background/10 to-transparent md:bg-gradient-to-r" />
+                    <span className="pointer-events-none absolute bottom-4 left-4 rounded-md bg-background/80 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-brand-soft backdrop-blur-sm">
+                      {a.tag}
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col justify-center p-6 md:p-8">
+                    <span className="mb-2 inline-block w-fit rounded-full border border-primary/20 bg-primary/10 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-brand-soft">
+                      Acesso exclusivo
+                    </span>
+                    <h2 className="font-display text-2xl font-black text-foreground sm:text-3xl">
                       {a.titulo}
                     </h2>
-                    <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-                      {a.tipo}
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                      Sincronize sua jornada financeira com o aplicativo Numa em tempo real.
                     </p>
+                    <span className="mt-6 inline-flex w-fit items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition-all group-hover:bg-primary/90 group-hover:shadow-primary/40">
+                      <ArrowUpRight className="size-4" strokeWidth={2.5} />
+                      Abrir Numa
+                    </span>
                   </div>
-                  <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] uppercase tracking-[0.16em] text-brand-soft transition-transform duration-300 group-hover:translate-x-1">
-                    {isDownload ? (
-                      <Download className="size-3.5" strokeWidth={1.75} />
-                    ) : (
-                      <ArrowUpRight className="size-3.5" strokeWidth={1.75} />
-                    )}
-                    {isDownload ? "Baixar" : "Acessar"}
-                  </span>
-                </div>
-              </>
+                </a>
+              );
+            }
+
+            const content = (
+              <div className="flex flex-col gap-4 p-6">
+                <h2 className="font-display text-xl font-bold text-foreground">
+                  {a.titulo}
+                </h2>
+                <span className="inline-flex items-center justify-center gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  {isDownload ? (
+                    <Download className="size-4" strokeWidth={2.5} />
+                  ) : (
+                    <ArrowUpRight className="size-4" strokeWidth={2.5} />
+                  )}
+                  {isDownload ? "Baixar PDF" : "Acessar"}
+                </span>
+              </div>
             );
 
             if (isDownload) {
               return (
-                <a key={a.n} href={a.href} download={a.file} {...commonProps}>
-                  {inner}
+                <a
+                  key={a.n}
+                  href={a.href}
+                  download={a.file}
+                  className={baseClasses}
+                  onClick={() => press(a.n)}
+                >
+                  {cover}
+                  {content}
                 </a>
               );
             }
@@ -192,19 +225,23 @@ function MemberArea() {
               <a
                 key={a.n}
                 href={a.href}
-                target={a.href === "#" ? undefined : "_blank"}
+                target="_blank"
                 rel="noopener noreferrer"
-                {...commonProps}
+                className={baseClasses}
+                onClick={() => press(a.n)}
               >
-                {inner}
+                {cover}
+                {content}
               </a>
             );
           })}
         </section>
       </main>
 
-      <footer className="border-t border-border/60 py-8 text-center">
-        <p className="font-display text-sm tracking-[0.28em] text-muted-foreground">DRAVIX</p>
+      <footer className="border-t border-border py-8 text-center">
+        <p className="font-display text-sm font-bold tracking-widest text-muted-foreground">
+          DRAVIX
+        </p>
       </footer>
     </div>
   );
