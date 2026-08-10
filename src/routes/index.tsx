@@ -88,10 +88,10 @@ const areas: Area[] = [
     n: "05",
     titulo: "Numa",
     tipo: "Aplicativo de finanças",
-    desc: "Em breve",
+    desc: "analytic-flow-finance-path.base44.app",
     cover: numaCover.url,
     acao: "link",
-    href: "#",
+    href: "https://analytic-flow-finance-path.base44.app",
   },
 ];
 
