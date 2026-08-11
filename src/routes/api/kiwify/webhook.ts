@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseAdmin = createClient(
+  process.env.VITE_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
 export const Route = createFileRoute("/api/kiwify/webhook")({
   server: {
@@ -10,29 +15,9 @@ export const Route = createFileRoute("/api/kiwify/webhook")({
 
           console.log("Webhook Kiwify recebido:", body);
 
-          // Só libera acesso quando o pagamento estiver aprovado
-          if (body.order_status !== "paid") {
-            return new Response(
-              JSON.stringify({
-                success: true,
-                message: "Evento recebido, mas não é pagamento aprovado.",
-              }),
-              {
-                status: 200,
-                headers: {
-                  "Content-Type": "application/json",
-                },
-              }
-            );
-          }
-
           const email = body.Customer?.email;
           const customerId = body.Customer?.id ?? body.order_id;
           const productId = body.Product?.product_id;
-          const plan =
-            body.Subscription?.plan?.name ??
-            body.Subscription?.plan?.frequency ??
-            "único";
 
           if (!email) {
             return new Response(
@@ -49,44 +34,46 @@ export const Route = createFileRoute("/api/kiwify/webhook")({
             );
           }
 
-          // Salva/atualiza o comprador no Supabase
-          const { error } = await supabase
-            .from("subscriptions")
-            .upsert(
-              {
-                email,
-                kiwify_customer_id: customerId,
-                product_id: productId,
-                plan,
-              },
-              {
-                onConflict: "email",
-              }
-            );
-
-          if (error) {
-            console.error("Erro ao salvar assinatura:", error);
-
-            return new Response(
-              JSON.stringify({
-                success: false,
-                message: "Erro ao salvar comprador.",
-              }),
-              {
-                status: 500,
-                headers: {
-                  "Content-Type": "application/json",
+          // Compra aprovada: libera/acumula o acesso
+          if (body.order_status === "paid") {
+            const { error } = await supabaseAdmin
+              .from("subscriptions")
+              .upsert(
+                {
+                  email,
+                  kiwify_customer_id: customerId,
+                  product_id: productId,
+                  plan: "mensal",
                 },
-              }
-            );
-          }
+                {
+                  onConflict: "email",
+                }
+              );
 
-          console.log("Comprador liberado:", email);
+            if (error) {
+              console.error("Erro ao salvar comprador:", error);
+
+              return new Response(
+                JSON.stringify({
+                  success: false,
+                  message: "Erro ao salvar comprador.",
+                }),
+                {
+                  status: 500,
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                }
+              );
+            }
+
+            console.log("Acesso liberado para:", email);
+          }
 
           return new Response(
             JSON.stringify({
               success: true,
-              message: "Compra processada com sucesso.",
+              message: "Webhook processado com sucesso.",
             }),
             {
               status: 200,
