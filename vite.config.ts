@@ -7,6 +7,12 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Lovable defaults Nitro to Cloudflare. This portal is deployed to Vercel,
+  // so use its preset to generate the Vercel SSR function that handles direct
+  // route requests instead of returning a platform 404.
+  nitro: {
+    preset: "vercel",
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
