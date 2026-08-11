@@ -2,13 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowUpRight, Download } from "lucide-react";
 
-import ebookCover from "@/assets/ebook-mente-dinheiro.png.asset.json";
-import moduloCover from "@/assets/modulo-7-dias.png.asset.json";
-import desafioCover from "@/assets/desafio-30-dias.png.asset.json";
-import diarioCover from "@/assets/diario-financeiro.png.asset.json";
-import numaCover from "@/assets/app-numa.png.asset.json";
-import ebookPdf from "@/assets/A-Mente-do-Dinheiro.pdf.asset.json";
-import moduloPdf from "@/assets/7-Dias-da-Reprogramacao-Mental.pdf.asset.json";
+const ebookCover = { url: "/assets/ebook-mente-dinheiro.png" };
+const moduloCover = { url: "/assets/modulo-7-dias.png" };
+const desafioCover = { url: "/assets/desafio-30-dias.png" };
+const diarioCover = { url: "/assets/diario-financeiro.png" };
+const numaCover = { url: "/assets/app-numa.png" };
+const ebookPdf = { url: "/assets/A-Mente-do-Dinheiro.pdf" };
+const moduloPdf = { url: "/assets/7-Dias-da-Reprogramacao-Mental.pdf" };
 
 export const Route = createFileRoute("/")({
   head: () => ({
