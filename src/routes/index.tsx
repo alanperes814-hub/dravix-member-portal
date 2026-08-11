@@ -69,7 +69,7 @@ const areas: Area[] = [
     tag: "Programa",
     cover: desafioCover.url,
     acao: "link",
-    href: "https://desafio.dravix.com.br",
+    href: "https://desafio-30-dias-rosy.vercel.app",
   },
   {
     n: "04",
