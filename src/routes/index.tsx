@@ -77,7 +77,7 @@ const areas: Area[] = [
     tag: "Ferramenta",
     cover: diarioCover.url,
     acao: "link",
-    href: "https://diario.dravix.com.br",
+    href: "https://diario-financeiro-two.vercel.app",
   },
   {
     n: "05",
