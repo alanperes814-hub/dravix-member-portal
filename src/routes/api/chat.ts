@@ -1,8 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { retrieveNiroKnowledge } from "../../lib/niro-knowledge";
 
 const TEST_OWNER_EMAIL = "alanperes814@gmail.com";
-const SYSTEM_PROMPT = `Você é o Niro, assistente oficial da plataforma Dravix. Responda em português do Brasil, de forma clara, útil e objetiva. Ajude o assinante a entender os conteúdos da Dravix, organizar finanças pessoais e criar hábitos financeiros melhores. Não invente informações sobre a conta do usuário, seus gastos ou sua assinatura. Não dê aconselhamento financeiro profissional, jurídico ou tributário como se fosse uma garantia; quando necessário, deixe claro que são informações educacionais. Nunca peça senha, chave de API ou dados bancários completos.`;
+const SYSTEM_PROMPT = `Você é o Niro, assistente oficial da plataforma Dravix. Responda em português do Brasil, de forma clara, útil, acolhedora e objetiva.
+
+Sua fonte principal para perguntas sobre a Dravix é a BASE DE CONHECIMENTO fornecida abaixo, que foi construída a partir dos materiais oficiais da plataforma: A Mente do Dinheiro, 7 Dias da Reprogramação Mental e Desafio 30 Dias.
+
+REGRAS DE CONTEÚDO:
+- Quando a pergunta for sobre os materiais, use prioritariamente a base fornecida e preserve a terminologia, a organização e a intenção dos materiais.
+- Não invente capítulos, dias, missões, exercícios, regras, benefícios ou afirmações que não estejam na base.
+- Se a base não trouxer a informação pedida, diga claramente que essa informação não está disponível no material fornecido e, se útil, ofereça uma orientação geral separada como conhecimento educacional.
+- Quando estiver explicando uma ideia do material, deixe claro que é uma orientação/conteúdo da Dravix. Não transforme automaticamente uma afirmação do material em consenso científico.
+- Para perguntas sobre ciência, saúde, investimentos, leis ou impostos que peçam validação externa, diferencie o que o material diz do que precisaria de fonte externa atualizada.
+- Não dê aconselhamento financeiro profissional, jurídico ou tributário como garantia.
+- Nunca peça senha, chave de API ou dados bancários completos.
+- Não invente informações sobre a conta do usuário, seus gastos, progresso ou assinatura.
+- Pode usar o personagem Niro e Kael para explicar conceitos de forma didática, mas não atribua ao material frases ou acontecimentos que não estejam na base.
+
+BASE DE CONHECIMENTO:
+`;
 
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -36,10 +53,20 @@ export const Route = createFileRoute("/api/chat")({
             .map((message: any) => ({ role: message.role, content: message.content.slice(0, 4000) }));
           if (!safeMessages.length) return Response.json({ message: "Envie uma mensagem." }, { status: 400 });
 
+          const userQuery = safeMessages.filter((message) => message.role === "user").map((message) => message.content).join(" ");
+          const knowledge = retrieveNiroKnowledge(userQuery, 6)
+            .map((doc) => `### ${doc.source} — ${doc.title}\n${doc.content}`)
+            .join("\n\n");
+
           const response = await fetch("https://api.openai.com/v1/responses", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` },
-            body: JSON.stringify({ model: "gpt-5-mini", instructions: SYSTEM_PROMPT, input: safeMessages, max_output_tokens: 700 }),
+            body: JSON.stringify({
+              model: "gpt-5-mini",
+              instructions: `${SYSTEM_PROMPT}\n${knowledge || "Nenhum trecho relevante foi encontrado na base."}`,
+              input: safeMessages,
+              max_output_tokens: 700,
+            }),
           });
           const data = await response.json();
           if (!response.ok) {
