@@ -3,7 +3,6 @@ import { createClient } from "@supabase/supabase-js";
 import { retrieveNiroKnowledge } from "../../lib/niro-knowledge";
 
 const TEST_OWNER_EMAIL = "alanperes814@gmail.com";
-const PRODUCT_NAMES = ["A Mente do Dinheiro", "7 Dias da Reprogramação Mental", "Desafio 30 Dias"];
 
 const SYSTEM_PROMPT = `Você é o Niro, assistente oficial da plataforma Dravix. Responda em português do Brasil, de forma clara, útil, acolhedora e objetiva.
 
@@ -13,21 +12,20 @@ REGRAS:
 - Para perguntas sobre os produtos, use prioritariamente a BASE DE CONHECIMENTO e não invente capítulos, dias, missões, exercícios, benefícios ou detalhes que não estejam nela.
 - Se a base não trouxer algo, diga que essa informação específica não está disponível no material e, se útil, separe uma orientação geral.
 - Responda perguntas básicas sobre o que é cada produto, para quem serve, capítulos, dias, missões e conceitos sempre que a base trouxer a resposta.
-- Diferencie conteúdo dos produtos de conhecimento científico e de informação externa atualizada.
+- Para qualquer pergunta que dependa de informação atual, recente ou externa, faça pesquisa na internet antes de responder.
+- Quando pesquisar na internet, baseie a resposta nos resultados encontrados e deixe claro quando uma informação é atualizada em determinada data.
+- Para taxa Selic, inflação, indicadores econômicos e dados oficiais brasileiros, prefira fontes oficiais como Banco Central do Brasil.
 - Para contas, porcentagens, multiplicação, divisão, juros simples/compostos, aportes, parcelas, rentabilidade e comparações financeiras, faça as contas com precisão e use o code interpreter quando disponível.
-- Para investimentos, juros, inflação, Selic, preços, mercado, cotação, impostos, leis ou qualquer informação que possa mudar, use a pesquisa na internet quando a ferramenta estiver disponível. Informe as principais fontes e a data/atualidade dos dados.
 - Em análises financeiras, mostre premissas, cenários, riscos, liquidez e impostos quando relevantes. Não prometa rentabilidade.
 - Nunca peça senha, chave de API ou dados bancários completos.
 - Nunca invente informações sobre a conta, assinatura, gastos ou progresso do usuário.
-
-Quando ferramentas externas não forem necessárias, responda diretamente com base na conversa e na base de conhecimento.
 
 BASE DE CONHECIMENTO:
 `;
 
 function wantsWebSearch(query: string) {
   const q = query.toLocaleLowerCase("pt-BR");
-  return /(hoje|agora|atual|atualmente|últim[ao]s?|cotação|preço|mercado|selic|ipca|inflação|juros|dólar|euro|bitcoin|cripto|ação|ações|cdb|tesouro|fiis|fii|investimento|investir|rentabilidade|taxa|imposto|tributação|lei)/i.test(q);
+  return /(internet|web|pesquis|buscar|fonte|notícia|noticias|hoje|agora|atual|atualmente|últim[ao]s?|cotação|preço|mercado|selic|copom|ipca|inflação|juros|dólar|euro|bitcoin|cripto|ação|ações|cdb|tesouro|fiis|fii|investimento|investir|rentabilidade|taxa|imposto|tributação|lei|quem é|o que aconteceu)/i.test(q);
 }
 
 function wantsCalculation(query: string) {
@@ -43,7 +41,6 @@ function basicMath(query: string): string | null {
     const result = (percentage / 100) * value;
     return `${formatNumber(result)} (${formatNumber(percentage)}% de ${formatNumber(value)}).`;
   }
-
   const expressionMatch = cleaned.match(/(?:quanto (?:é|da|dá)|calcule|calcular|resultado de)?\s*([0-9][0-9.,\s+\-*/x×()]*[0-9)])\s*\??$/i);
   if (!expressionMatch) return null;
   let expression = expressionMatch[1].replace(/\./g, "").replace(/,/g, ".").replace(/[x×]/gi, "*");
@@ -69,15 +66,33 @@ function fallbackProductAnswer(query: string) {
   return `Com base nos materiais da Dravix (${uniqueSources.join(", ")}):\n\n${details}`;
 }
 
-async function callOpenAI(openaiKey: string, input: Array<{ role: "user" | "assistant"; content: string }>, instructions: string, tools?: any[]) {
+async function getCurrentSelic() {
+  try {
+    const response = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.1178/dados/ultimos/1?formato=json", { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(7000) });
+    if (!response.ok) return null;
+    const data = await response.json();
+    const row = Array.isArray(data) ? data[0] : null;
+    if (!row?.valor) return null;
+    return { value: String(row.valor), date: String(row.data ?? "") };
+  } catch (error) {
+    console.error("BCB Selic lookup failed:", error);
+    return null;
+  }
+}
+
+function asksSelic(query: string) {
+  return /\bselic\b/i.test(query);
+}
+
+async function callOpenAI(openaiKey: string, input: Array<{ role: "user" | "assistant"; content: string }>, instructions: string, tools?: any[], toolChoice?: any) {
   const body: Record<string, unknown> = {
     model: "gpt-5-mini",
     instructions,
     input,
-    max_output_tokens: 1400,
+    max_output_tokens: 3000,
   };
   if (tools?.length) body.tools = tools;
-
+  if (toolChoice) body.tool_choice = toolChoice;
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` },
@@ -129,28 +144,32 @@ export const Route = createFileRoute("/api/chat")({
             .join("\n\n");
 
           const deterministicMath = basicMath(userQuery);
-          if (deterministicMath && !openaiKey) {
-            return Response.json({ message: `O resultado é **${deterministicMath}**.` });
-          }
+          const selic = asksSelic(userQuery) ? await getCurrentSelic() : null;
+          const selicContext = selic ? `DADO OFICIAL DO BANCO CENTRAL CONSULTADO AGORA: Selic = ${selic.value}% ao ano; data do registro: ${selic.date}. Use esse dado como prioridade para a pergunta sobre Selic e informe a data.` : "";
 
+          if (deterministicMath && !openaiKey) return Response.json({ message: `O resultado é **${deterministicMath}**.` });
           if (!openaiKey) {
+            if (selic) return Response.json({ message: `A taxa Selic registrada pelo Banco Central é **${selic.value}% ao ano** (registro de ${selic.date}).` });
             const fallback = fallbackProductAnswer(userQuery);
-            return Response.json({ message: fallback ?? "O Niro está configurando o motor de IA. Enquanto isso, posso responder perguntas diretamente sobre os conteúdos da Dravix quando elas estiverem na base." });
+            return Response.json({ message: fallback ?? "O Niro está configurando o motor de IA. Enquanto isso, posso responder perguntas sobre os conteúdos da Dravix quando elas estiverem na base." });
           }
 
           const tools: any[] = [];
-          if (wantsWebSearch(userQuery)) tools.push({ type: "web_search", search_context_size: "medium" });
+          const mustSearch = wantsWebSearch(userQuery);
+          if (mustSearch) tools.push({ type: "web_search_preview", search_context_size: "high", user_location: { type: "approximate", country: "BR" } });
           if (wantsCalculation(userQuery)) tools.push({ type: "code_interpreter", container: { type: "auto" } });
 
-          let { response, data } = await callOpenAI(openaiKey, safeMessages, `${SYSTEM_PROMPT}\n${knowledge || "Nenhum trecho específico foi encontrado na base; responda somente com conhecimento geral quando apropriado."}`, tools);
+          const instructions = `${SYSTEM_PROMPT}\n${selicContext}\n${knowledge || "Nenhum trecho específico foi encontrado na base; responda somente com conhecimento geral quando apropriado."}`;
+          let { response, data } = await callOpenAI(openaiKey, safeMessages, instructions, tools, mustSearch ? { type: "web_search_preview" } : undefined);
 
           if (!response.ok && tools.length) {
             console.error("OpenAI tool call failed, retrying without tools:", data);
-            ({ response, data } = await callOpenAI(openaiKey, safeMessages, `${SYSTEM_PROMPT}\n${knowledge || "Nenhum trecho específico foi encontrado na base."}`));
+            ({ response, data } = await callOpenAI(openaiKey, safeMessages, instructions));
           }
 
           if (!response.ok) {
             console.error("OpenAI API error:", data);
+            if (selic) return Response.json({ message: `A taxa Selic registrada pelo Banco Central é **${selic.value}% ao ano** (registro de ${selic.date}).` });
             const fallback = deterministicMath ? `O resultado é **${deterministicMath}**.` : fallbackProductAnswer(userQuery);
             if (fallback) return Response.json({ message: fallback });
             return Response.json({ message: "O Niro não conseguiu responder agora. Tente novamente em instantes." }, { status: 502 });
@@ -158,6 +177,7 @@ export const Route = createFileRoute("/api/chat")({
 
           const text = extractText(data);
           if (!text) {
+            if (selic) return Response.json({ message: `A taxa Selic registrada pelo Banco Central é **${selic.value}% ao ano** (registro de ${selic.date}).` });
             const fallback = deterministicMath ? `O resultado é **${deterministicMath}**.` : fallbackProductAnswer(userQuery);
             return Response.json({ message: fallback ?? "Não consegui gerar uma resposta agora." });
           }
