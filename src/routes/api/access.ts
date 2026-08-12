@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
-const TEST_OWNER_EMAIL = "alanperes814@gmail.com";
+const TEST_OWNER_EMAILS = new Set(["alanperes814@gmail.com"]);
 
 export const Route = createFileRoute("/api/access")({
   server: {
@@ -20,14 +20,24 @@ export const Route = createFileRoute("/api/access")({
         const email = userData.user?.email?.trim().toLowerCase();
         if (userError || !email) return Response.json({ authenticated: false, entitled: false }, { status: 401 });
 
-        const { data: subscription, error: subscriptionError } = await admin.from("subscriptions").select("email, plan").ilike("email", email).limit(1).maybeSingle();
-        if (subscriptionError) return Response.json({ authenticated: true, entitled: false }, { status: 500 });
+        const isTestOwner = TEST_OWNER_EMAILS.has(email);
+        const { data: subscription, error: subscriptionError } = await admin
+          .from("subscriptions")
+          .select("email, plan, status")
+          .ilike("email", email)
+          .limit(1)
+          .maybeSingle();
 
-        const entitled = Boolean(subscription) || email === TEST_OWNER_EMAIL;
+        if (subscriptionError && !isTestOwner) return Response.json({ authenticated: true, entitled: false }, { status: 500 });
+
+        const entitled = isTestOwner || Boolean(subscription);
         return Response.json({
           authenticated: true,
           entitled,
-          plan: subscription?.plan === "mensal" || subscription?.plan === "anual" ? subscription.plan : null,
+          role: isTestOwner ? "owner" : "member",
+          email,
+          status: isTestOwner ? "active" : (subscription?.status ?? "active"),
+          plan: subscription?.plan === "mensal" || subscription?.plan === "anual" ? subscription.plan : "anual",
         });
       },
     },
