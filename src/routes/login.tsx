@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { FormEvent, useState } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -13,9 +13,10 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -23,21 +24,37 @@ function LoginPage() {
     setError(null);
     setLoading(true);
 
-    const { error: authError } = await supabase.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: {
-        emailRedirectTo: window.location.origin,
-      },
+    const normalizedEmail = email.trim().toLowerCase();
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
     });
 
-    setLoading(false);
-
-    if (authError) {
-      setError(authError.message);
+    if (authError || !data.session) {
+      setLoading(false);
+      setError("E-mail ou senha incorretos.");
       return;
     }
 
-    setSent(true);
+    try {
+      const response = await fetch("/api/access", {
+        headers: { Authorization: `Bearer ${data.session.access_token}` },
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.authenticated || !result.entitled) {
+        await supabase.auth.signOut();
+        setLoading(false);
+        setError("Não encontramos uma assinatura ativa para este e-mail.");
+        return;
+      }
+
+      await navigate({ to: "/" });
+    } catch {
+      await supabase.auth.signOut();
+      setLoading(false);
+      setError("Não foi possível validar seu acesso. Tente novamente.");
+    }
   }
 
   return (
@@ -48,60 +65,67 @@ function LoginPage() {
             D
           </div>
           <h1 className="mt-6 font-display text-3xl font-black tracking-tight text-foreground">
-            Área de Membros
+            Entrar na Dravix
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Entre com o e-mail usado na sua compra para receber um link de acesso.
+            Use o e-mail da sua compra e a senha da sua conta.
           </p>
         </div>
 
-        {sent ? (
-          <div className="mt-8 rounded-2xl border border-primary/20 bg-primary/10 p-5 text-center">
-            <p className="font-semibold text-foreground">Link enviado.</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Confira sua caixa de entrada e toque no link para entrar na Dravix.
+        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+          <label className="block">
+            <span className="mb-2 block text-sm font-medium text-foreground">E-mail</span>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="voce@email.com"
+              className="w-full rounded-2xl border border-input bg-background px-4 py-3.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-2 block text-sm font-medium text-foreground">Senha</span>
+            <input
+              type="password"
+              required
+              minLength={6}
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Sua senha"
+              className="w-full rounded-2xl border border-input bg-background px-4 py-3.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
+
+          {error && (
+            <p className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {error}
             </p>
-            <button
-              type="button"
-              onClick={() => setSent(false)}
-              className="mt-5 text-sm font-semibold text-brand-soft underline-offset-4 hover:underline"
-            >
-              Usar outro e-mail
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-            <label className="block">
-              <span className="mb-2 block text-sm font-medium text-foreground">Seu e-mail</span>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="voce@email.com"
-                className="w-full rounded-2xl border border-input bg-background px-4 py-3.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-              />
-            </label>
+          )}
 
-            {error && (
-              <p className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                {error}
-              </p>
-            )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-2xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Entrando..." : "Entrar"}
+          </button>
+        </form>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-2xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Enviando link..." : "Receber link de acesso"}
-            </button>
-          </form>
-        )}
+        <div className="mt-6 flex items-center justify-between gap-4 text-xs">
+          <Link to="/primeiro-acesso" className="font-semibold text-brand-soft hover:underline">
+            Primeiro acesso
+          </Link>
+          <Link to="/recuperar-senha" className="font-semibold text-muted-foreground hover:text-foreground hover:underline">
+            Esqueci minha senha
+          </Link>
+        </div>
 
         <p className="mt-7 text-center text-xs leading-relaxed text-muted-foreground">
-          O acesso é feito por link enviado por e-mail. Você não precisa criar ou lembrar uma senha.
+          Seu acesso é liberado somente para o e-mail associado a uma compra ou assinatura ativa.
         </p>
       </section>
     </main>
