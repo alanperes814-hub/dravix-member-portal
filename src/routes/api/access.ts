@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
+const TEST_OWNER_EMAIL = "alanperes814@gmail.com";
+
 export const Route = createFileRoute("/api/access")({
   server: {
     handlers: {
@@ -45,7 +47,7 @@ export const Route = createFileRoute("/api/access")({
 
         return Response.json({
           authenticated: true,
-          entitled: Boolean(subscription),
+          entitled: Boolean(subscription) || email === TEST_OWNER_EMAIL,
         });
       },
     },
