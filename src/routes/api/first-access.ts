@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
+const TEST_OWNER_EMAIL = "alanperes814@gmail.com";
+
 export const Route = createFileRoute("/api/first-access")({
   server: {
     handlers: {
@@ -23,7 +25,7 @@ export const Route = createFileRoute("/api/first-access")({
           const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
           const { data: subscription, error: subscriptionError } = await admin.from("subscriptions").select("email").ilike("email", normalizedEmail).limit(1).maybeSingle();
 
-          if (subscriptionError || !subscription) {
+          if (subscriptionError || (!subscription && normalizedEmail !== TEST_OWNER_EMAIL)) {
             return Response.json({ message: "Não encontramos uma compra ou assinatura para este e-mail." }, { status: 403 });
           }
 
