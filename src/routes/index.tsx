@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
   component: MemberArea,
 });
 
-const plano: "mensal" | "anual" = "anual";
+type Plano = "mensal" | "anual";
 
 type Area = {
   n: string;
@@ -96,13 +96,12 @@ function MemberArea() {
   const [pressed, setPressed] = useState<string | null>(null);
   const [checkingAccess, setCheckingAccess] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
+  const [plano, setPlano] = useState<Plano>("anual");
 
   useEffect(() => {
     let active = true;
 
     const goToLogin = () => {
-      // Force a full navigation so an unauthenticated visitor cannot remain
-      // on the protected route if client-side router state is stale.
       window.location.replace("/login?redirect=%2F");
     };
 
@@ -202,9 +201,15 @@ function MemberArea() {
               DRAVIX
             </Link>
             <div className="hidden h-4 w-px bg-border sm:block" />
-            <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-brand-soft">
+            <button
+              type="button"
+              onClick={() => setPlano((current) => (current === "anual" ? "mensal" : "anual"))}
+              aria-label={`Alternar para o plano ${plano === "anual" ? "mensal" : "anual"}`}
+              title={`Mudar para plano ${plano === "anual" ? "mensal" : "anual"}`}
+              className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-brand-soft transition hover:border-primary/40 hover:bg-primary/15 focus:outline-none focus:ring-2 focus:ring-primary/40"
+            >
               Plano {plano}
-            </span>
+            </button>
           </div>
           <button
             type="button"
