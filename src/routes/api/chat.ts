@@ -3,26 +3,94 @@ import { createClient } from "@supabase/supabase-js";
 import { retrieveNiroKnowledge } from "../../lib/niro-knowledge";
 
 const TEST_OWNER_EMAIL = "alanperes814@gmail.com";
+const PRODUCT_NAMES = ["A Mente do Dinheiro", "7 Dias da Reprogramação Mental", "Desafio 30 Dias"];
+
 const SYSTEM_PROMPT = `Você é o Niro, assistente oficial da plataforma Dravix. Responda em português do Brasil, de forma clara, útil, acolhedora e objetiva.
 
-Sua fonte principal para perguntas sobre a Dravix é a BASE DE CONHECIMENTO fornecida abaixo, construída a partir dos materiais oficiais: A Mente do Dinheiro, 7 Dias da Reprogramação Mental e Desafio 30 Dias.
+A base de conhecimento abaixo é a fonte principal para perguntas sobre os produtos da Dravix: A Mente do Dinheiro, 7 Dias da Reprogramação Mental e Desafio 30 Dias.
 
-REGRAS DE CONTEÚDO:
-- Para perguntas sobre os materiais, use prioritariamente a base fornecida e preserve sua terminologia, organização e intenção.
-- Não invente capítulos, dias, missões, exercícios, regras, benefícios ou afirmações que não estejam na base.
-- Se a base não trouxer a informação, diga claramente que ela não está disponível no material e, se útil, ofereça orientação geral separadamente.
-- Diferencie conteúdo da Dravix de consenso científico e de informação externa atualizada.
-- Para perguntas sobre investimentos, juros, inflação, Selic, preços, mercado, leis, impostos ou qualquer dado que possa mudar, pesquise na internet antes de responder e informe que os dados são atuais conforme as fontes encontradas.
-- Use fontes confiáveis e, quando pesquisar, mencione as principais fontes utilizadas.
-- Para contas matemáticas e financeiras, faça os cálculos com precisão. Use a ferramenta de execução de código quando disponível para conferir resultados. Mostre fórmula, valores usados e resultado quando isso ajudar.
-- Você pode calcular porcentagens, multiplicação, divisão, juros simples e compostos, aportes, parcelas, rentabilidade e comparações financeiras.
-- Em análises de investimento, apresente cenários, premissas, riscos, liquidez e impostos quando relevantes. Não prometa rentabilidade nem trate uma análise educacional como recomendação profissional.
+REGRAS:
+- Para perguntas sobre os produtos, use prioritariamente a BASE DE CONHECIMENTO e não invente capítulos, dias, missões, exercícios, benefícios ou detalhes que não estejam nela.
+- Se a base não trouxer algo, diga que essa informação específica não está disponível no material e, se útil, separe uma orientação geral.
+- Responda perguntas básicas sobre o que é cada produto, para quem serve, capítulos, dias, missões e conceitos sempre que a base trouxer a resposta.
+- Diferencie conteúdo dos produtos de conhecimento científico e de informação externa atualizada.
+- Para contas, porcentagens, multiplicação, divisão, juros simples/compostos, aportes, parcelas, rentabilidade e comparações financeiras, faça as contas com precisão e use o code interpreter quando disponível.
+- Para investimentos, juros, inflação, Selic, preços, mercado, cotação, impostos, leis ou qualquer informação que possa mudar, use a pesquisa na internet quando a ferramenta estiver disponível. Informe as principais fontes e a data/atualidade dos dados.
+- Em análises financeiras, mostre premissas, cenários, riscos, liquidez e impostos quando relevantes. Não prometa rentabilidade.
 - Nunca peça senha, chave de API ou dados bancários completos.
-- Não invente informações sobre a conta do usuário, gastos, progresso ou assinatura.
-- Pode usar Niro e Kael para explicar conceitos de forma didática, sem atribuir ao material frases ou acontecimentos que não estejam na base.
+- Nunca invente informações sobre a conta, assinatura, gastos ou progresso do usuário.
+
+Quando ferramentas externas não forem necessárias, responda diretamente com base na conversa e na base de conhecimento.
 
 BASE DE CONHECIMENTO:
 `;
+
+function wantsWebSearch(query: string) {
+  const q = query.toLocaleLowerCase("pt-BR");
+  return /(hoje|agora|atual|atualmente|últim[ao]s?|cotação|preço|mercado|selic|ipca|inflação|juros|dólar|euro|bitcoin|cripto|ação|ações|cdb|tesouro|fiis|fii|investimento|investir|rentabilidade|taxa|imposto|tributação|lei)/i.test(q);
+}
+
+function wantsCalculation(query: string) {
+  return /(%|porcentagem|percentual|multiplic|divis|juros|juros compostos|juros simples|aporte|parcela|rentabilidade|quanto (fica|dá|terei|vou ter)|\d+\s*[+\-*/x×]\s*\d+)/i.test(query);
+}
+
+function basicMath(query: string): string | null {
+  const cleaned = query.replace(/r\$\s*/gi, "").replace(/\s+/g, " ").trim();
+  const percentOf = cleaned.match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:de|do|da)\s*(\d+(?:[.,]\d+)?)/i);
+  if (percentOf) {
+    const percentage = Number(percentOf[1].replace(",", "."));
+    const value = Number(percentOf[2].replace(",", "."));
+    const result = (percentage / 100) * value;
+    return `${formatNumber(result)} (${formatNumber(percentage)}% de ${formatNumber(value)}).`;
+  }
+
+  const expressionMatch = cleaned.match(/(?:quanto (?:é|da|dá)|calcule|calcular|resultado de)?\s*([0-9][0-9.,\s+\-*/x×()]*[0-9)])\s*\??$/i);
+  if (!expressionMatch) return null;
+  let expression = expressionMatch[1].replace(/\./g, "").replace(/,/g, ".").replace(/[x×]/gi, "*");
+  if (!/^[0-9+\-*/().\s]+$/.test(expression) || expression.length > 120) return null;
+  try {
+    const result = Function(`"use strict"; return (${expression});`)();
+    if (typeof result !== "number" || !Number.isFinite(result)) return null;
+    return formatNumber(result);
+  } catch {
+    return null;
+  }
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 8 }).format(value);
+}
+
+function fallbackProductAnswer(query: string) {
+  const docs = retrieveNiroKnowledge(query, 4);
+  if (!docs.length) return null;
+  const uniqueSources = [...new Set(docs.map((doc) => doc.source))];
+  const details = docs.slice(0, 3).map((doc) => `**${doc.title}**\n${doc.content}`).join("\n\n");
+  return `Com base nos materiais da Dravix (${uniqueSources.join(", ")}):\n\n${details}`;
+}
+
+async function callOpenAI(openaiKey: string, input: Array<{ role: "user" | "assistant"; content: string }>, instructions: string, tools?: any[]) {
+  const body: Record<string, unknown> = {
+    model: "gpt-5-mini",
+    instructions,
+    input,
+    max_output_tokens: 1400,
+  };
+  if (tools?.length) body.tools = tools;
+
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  return { response, data };
+}
+
+function extractText(data: any) {
+  if (typeof data?.output_text === "string") return data.output_text.trim();
+  return data?.output?.flatMap((item: any) => item.content ?? []).map((part: any) => part.text ?? "").join("").trim() || "";
+}
 
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -30,23 +98,22 @@ export const Route = createFileRoute("/api/chat")({
       POST: async ({ request }) => {
         try {
           const authorization = request.headers.get("authorization");
-          const token = authorization?.replace(/^Bearer\\s+/i, "").trim();
-          if (!token) return Response.json({ message: "Não autenticado." }, { status: 401 });
+          const token = authorization?.replace(/^Bearer\s+/i, "").trim();
+          if (!token) return Response.json({ message: "Sessão não iniciada. Faça login novamente." }, { status: 401 });
 
           const supabaseUrl = process.env.VITE_SUPABASE_URL;
           const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
           const openaiKey = process.env.OPENAI_API_KEY;
-          if (!supabaseUrl || !serviceRoleKey) return Response.json({ message: "Serviço de autenticação indisponível." }, { status: 500 });
-          if (!openaiKey) return Response.json({ message: "O Niro ainda não foi configurado no servidor." }, { status: 503 });
+          if (!supabaseUrl || !serviceRoleKey) return Response.json({ message: "Serviço de autenticação indisponível no servidor." }, { status: 500 });
 
           const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
           const { data: userData, error: userError } = await admin.auth.getUser(token);
           const userId = userData.user?.id;
           const email = userData.user?.email?.trim().toLowerCase();
-          if (userError || !userId || !email) return Response.json({ message: "Sessão inválida." }, { status: 401 });
+          if (userError || !userId || !email) return Response.json({ message: "Sua sessão expirou. Atualize a página e entre novamente." }, { status: 401 });
 
           const { data: subscription } = await admin.from("subscriptions").select("email").ilike("email", email).limit(1).maybeSingle();
-          if (!subscription && email !== TEST_OWNER_EMAIL) return Response.json({ message: "Acesso ao Niro não autorizado." }, { status: 403 });
+          if (!subscription && email !== TEST_OWNER_EMAIL) return Response.json({ message: "Seu acesso ao Niro não está ativo." }, { status: 403 });
 
           const body = await request.json();
           const messages = Array.isArray(body?.messages) ? body.messages : [];
@@ -57,39 +124,49 @@ export const Route = createFileRoute("/api/chat")({
           if (!safeMessages.length) return Response.json({ message: "Envie uma mensagem." }, { status: 400 });
 
           const userQuery = safeMessages.filter((message) => message.role === "user").map((message) => message.content).join(" ");
-          const knowledge = retrieveNiroKnowledge(userQuery, 6)
+          const knowledge = retrieveNiroKnowledge(userQuery, 8)
             .map((doc) => `### ${doc.source} — ${doc.title}\n${doc.content}`)
             .join("\n\n");
 
-          const response = await fetch("https://api.openai.com/v1/responses", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` },
-            body: JSON.stringify({
-              model: "gpt-5-mini",
-              instructions: `${SYSTEM_PROMPT}\n${knowledge || "Nenhum trecho relevante foi encontrado na base."}`,
-              input: safeMessages,
-              tools: [
-                { type: "web_search", search_context_size: "medium" },
-                { type: "code_interpreter", container: { type: "auto" } },
-              ],
-              tool_choice: "auto",
-              max_output_tokens: 1200,
-            }),
-          });
-          const data = await response.json();
-          if (!response.ok) {
-            console.error("OpenAI API error:", data);
-            return Response.json({ message: "O Niro não conseguiu responder agora. Tente novamente." }, { status: 502 });
+          const deterministicMath = basicMath(userQuery);
+          if (deterministicMath && !openaiKey) {
+            return Response.json({ message: `O resultado é **${deterministicMath}**.` });
           }
 
-          const text = typeof data.output_text === "string"
-            ? data.output_text
-            : data.output?.flatMap((item: any) => item.content ?? []).map((part: any) => part.text ?? "").join("") ?? "";
+          if (!openaiKey) {
+            const fallback = fallbackProductAnswer(userQuery);
+            return Response.json({ message: fallback ?? "O Niro está configurando o motor de IA. Enquanto isso, posso responder perguntas diretamente sobre os conteúdos da Dravix quando elas estiverem na base." });
+          }
+
+          const tools: any[] = [];
+          if (wantsWebSearch(userQuery)) tools.push({ type: "web_search", search_context_size: "medium" });
+          if (wantsCalculation(userQuery)) tools.push({ type: "code_interpreter", container: { type: "auto" } });
+
+          let { response, data } = await callOpenAI(openaiKey, safeMessages, `${SYSTEM_PROMPT}\n${knowledge || "Nenhum trecho específico foi encontrado na base; responda somente com conhecimento geral quando apropriado."}`, tools);
+
+          if (!response.ok && tools.length) {
+            console.error("OpenAI tool call failed, retrying without tools:", data);
+            ({ response, data } = await callOpenAI(openaiKey, safeMessages, `${SYSTEM_PROMPT}\n${knowledge || "Nenhum trecho específico foi encontrado na base."}`));
+          }
+
+          if (!response.ok) {
+            console.error("OpenAI API error:", data);
+            const fallback = deterministicMath ? `O resultado é **${deterministicMath}**.` : fallbackProductAnswer(userQuery);
+            if (fallback) return Response.json({ message: fallback });
+            return Response.json({ message: "O Niro não conseguiu responder agora. Tente novamente em instantes." }, { status: 502 });
+          }
+
+          const text = extractText(data);
+          if (!text) {
+            const fallback = deterministicMath ? `O resultado é **${deterministicMath}**.` : fallbackProductAnswer(userQuery);
+            return Response.json({ message: fallback ?? "Não consegui gerar uma resposta agora." });
+          }
+
           void admin.from("ai_chat_events").insert({ user_id: userId, event_type: "message" }).then(({ error }) => { if (error) console.error("Niro event error:", error); });
-          return Response.json({ message: text || "Não consegui gerar uma resposta agora." });
+          return Response.json({ message: text });
         } catch (error) {
           console.error("Niro error:", error);
-          return Response.json({ message: "Ocorreu um erro ao falar com o Niro." }, { status: 500 });
+          return Response.json({ message: "O Niro encontrou um erro temporário. Tente novamente." }, { status: 500 });
         }
       },
     },
