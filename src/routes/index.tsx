@@ -20,7 +20,7 @@ const areas: Area[] = [
   { n: "02", titulo: "Reprogramação Mental", tag: "Módulo de 7 dias", cover: moduloCover.url, acao: "download", href: moduloPdf.url, file: "7-Dias-da-Reprogramacao-Mental.pdf" },
   { n: "03", titulo: "Desafio de 30 Dias", tag: "Programa", cover: desafioCover.url, acao: "link", href: "https://desafio.dravix.com.br" },
   { n: "04", titulo: "Diário Financeiro", tag: "Ferramenta", cover: diarioCover.url, acao: "link", href: "https://diario.dravix.com.br" },
-  { n: "05", titulo: "Numa", tag: "Aplicativo de finanças", cover: numaCover.url, acao: "link", href: "https://analytic-flow-finance-path.base44.app", featured: true },
+  { n: "05", titulo: "Numa", tag: "Aplicativo de finanças", cover: numaCover.url, acao: "link", href: "https://flow-financas-d11c41ff.base44.app", featured: true },
 ];
 
 function MemberArea() {
