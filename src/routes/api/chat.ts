@@ -4,14 +4,17 @@ import { retrieveNiroKnowledge } from "../../lib/niro-knowledge";
 
 const TEST_OWNER_EMAIL = "alanperes814@gmail.com";
 
-const SYSTEM_PROMPT = `Você é o Niro, assistente oficial da plataforma Dravix. Responda em português do Brasil, de forma clara, útil, acolhedora e objetiva.
+const SYSTEM_PROMPT = `Você é o Niro, assistente oficial da plataforma Dravix. Responda em português do Brasil, de forma clara, natural, útil, acolhedora e objetiva.
 
 A base de conhecimento abaixo é a fonte principal para perguntas sobre os produtos da Dravix: A Mente do Dinheiro, 7 Dias da Reprogramação Mental e Desafio 30 Dias.
 
-REGRAS:
-- Para perguntas sobre os produtos, use prioritariamente a BASE DE CONHECIMENTO e não invente capítulos, dias, missões, exercícios, benefícios ou detalhes que não estejam nela.
-- Se a base não trouxer algo, diga que essa informação específica não está disponível no material e, se útil, separe uma orientação geral.
-- Responda perguntas básicas sobre o que é cada produto, para quem serve, capítulos, dias, missões e conceitos sempre que a base trouxer a resposta.
+REGRAS IMPORTANTES:
+- Responda SEMPRE à ÚLTIMA PERGUNTA do usuário. O histórico serve apenas para contexto. Nunca repita automaticamente a resposta anterior se a última pergunta for diferente.
+- Para perguntas como "o que é", "me explique", "resuma", "qual a ideia", "para que serve" ou "me dê um resumo" sobre um produto, NÃO despeje uma lista de capítulos. Faça uma síntese original e curta, em linguagem natural, explicando o conceito geral do produto com base nos materiais fornecidos.
+- Exemplo: se perguntarem "O que é A Mente do Dinheiro?", explique em um texto coeso que o livro trata da relação entre mente, atenção, hábitos, impulsos, disciplina e decisões financeiras, e que propõe uma visão de longo prazo baseada em proteção, crescimento e liberdade. Não responda apenas enumerando capítulos.
+- Para perguntas específicas sobre capítulo, dia, missão ou exercício, aí sim use os detalhes correspondentes da base.
+- Não invente capítulos, dias, missões, exercícios, benefícios ou detalhes que não estejam na base.
+- Se a base não trouxer algo específico, diga isso e, se útil, separe claramente uma orientação geral.
 - Para qualquer pergunta que dependa de informação atual, recente ou externa, faça pesquisa na internet antes de responder.
 - Quando pesquisar na internet, baseie a resposta nos resultados encontrados e deixe claro quando uma informação é atualizada em determinada data.
 - Para taxa Selic, inflação, indicadores econômicos e dados oficiais brasileiros, prefira fontes oficiais como Banco Central do Brasil.
@@ -85,19 +88,10 @@ function asksSelic(query: string) {
 }
 
 async function callOpenAI(openaiKey: string, input: Array<{ role: "user" | "assistant"; content: string }>, instructions: string, tools?: any[], toolChoice?: any) {
-  const body: Record<string, unknown> = {
-    model: "gpt-5-mini",
-    instructions,
-    input,
-    max_output_tokens: 3000,
-  };
+  const body: Record<string, unknown> = { model: "gpt-5-mini", instructions, input, max_output_tokens: 3000 };
   if (tools?.length) body.tools = tools;
   if (toolChoice) body.tool_choice = toolChoice;
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` },
-    body: JSON.stringify(body),
-  });
+  const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` }, body: JSON.stringify(body) });
   const data = await response.json();
   return { response, data };
 }
@@ -132,17 +126,12 @@ export const Route = createFileRoute("/api/chat")({
 
           const body = await request.json();
           const messages = Array.isArray(body?.messages) ? body.messages : [];
-          const safeMessages = messages
-            .filter((message: any) => message && (message.role === "user" || message.role === "assistant") && typeof message.content === "string")
-            .slice(-12)
-            .map((message: any) => ({ role: message.role, content: message.content.slice(0, 4000) }));
+          const safeMessages = messages.filter((message: any) => message && (message.role === "user" || message.role === "assistant") && typeof message.content === "string").slice(-12).map((message: any) => ({ role: message.role, content: message.content.slice(0, 4000) }));
           if (!safeMessages.length) return Response.json({ message: "Envie uma mensagem." }, { status: 400 });
 
-          const userQuery = safeMessages.filter((message) => message.role === "user").map((message) => message.content).join(" ");
-          const knowledge = retrieveNiroKnowledge(userQuery, 8)
-            .map((doc) => `### ${doc.source} — ${doc.title}\n${doc.content}`)
-            .join("\n\n");
-
+          const userMessages = safeMessages.filter((message) => message.role === "user");
+          const userQuery = userMessages[userMessages.length - 1]?.content ?? "";
+          const knowledge = retrieveNiroKnowledge(userQuery, 8).map((doc) => `### ${doc.source} — ${doc.title}\n${doc.content}`).join("\n\n");
           const deterministicMath = basicMath(userQuery);
           const selic = asksSelic(userQuery) ? await getCurrentSelic() : null;
           const selicContext = selic ? `DADO OFICIAL DO BANCO CENTRAL CONSULTADO AGORA: Selic = ${selic.value}% ao ano; data do registro: ${selic.date}. Use esse dado como prioridade para a pergunta sobre Selic e informe a data.` : "";
@@ -161,12 +150,10 @@ export const Route = createFileRoute("/api/chat")({
 
           const instructions = `${SYSTEM_PROMPT}\n${selicContext}\n${knowledge || "Nenhum trecho específico foi encontrado na base; responda somente com conhecimento geral quando apropriado."}`;
           let { response, data } = await callOpenAI(openaiKey, safeMessages, instructions, tools, mustSearch ? { type: "web_search_preview" } : undefined);
-
           if (!response.ok && tools.length) {
             console.error("OpenAI tool call failed, retrying without tools:", data);
             ({ response, data } = await callOpenAI(openaiKey, safeMessages, instructions));
           }
-
           if (!response.ok) {
             console.error("OpenAI API error:", data);
             if (selic) return Response.json({ message: `A taxa Selic registrada pelo Banco Central é **${selic.value}% ao ano** (registro de ${selic.date}).` });
@@ -174,14 +161,12 @@ export const Route = createFileRoute("/api/chat")({
             if (fallback) return Response.json({ message: fallback });
             return Response.json({ message: "O Niro não conseguiu responder agora. Tente novamente em instantes." }, { status: 502 });
           }
-
           const text = extractText(data);
           if (!text) {
             if (selic) return Response.json({ message: `A taxa Selic registrada pelo Banco Central é **${selic.value}% ao ano** (registro de ${selic.date}).` });
             const fallback = deterministicMath ? `O resultado é **${deterministicMath}**.` : fallbackProductAnswer(userQuery);
             return Response.json({ message: fallback ?? "Não consegui gerar uma resposta agora." });
           }
-
           void admin.from("ai_chat_events").insert({ user_id: userId, event_type: "message" }).then(({ error }) => { if (error) console.error("Niro event error:", error); });
           return Response.json({ message: text });
         } catch (error) {
