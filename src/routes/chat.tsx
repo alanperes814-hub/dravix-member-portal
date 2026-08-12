@@ -20,16 +20,23 @@ function NiroAvatar({ className = "" }: { className?: string }) {
   return <img src="/niro-avatar.svg" alt="Niro" className={`shrink-0 object-cover ${className}`} />;
 }
 
+async function getValidSession() {
+  const current = await supabase.auth.getSession();
+  if (current.data.session && (current.data.session.expires_at ?? 0) > Math.floor(Date.now() / 1000) + 60) return current.data.session;
+  const refreshed = await supabase.auth.refreshSession();
+  return refreshed.data.session ?? null;
+}
+
 function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Olá! Eu sou o Niro. 🦅\n\nPosso te ajudar a entender seus conteúdos, organizar suas finanças e transformar seus objetivos em próximos passos práticos. O que você quer fazer hoje?" },
+    { role: "assistant", content: "Olá! Eu sou o Niro. 🦅\n\nPosso te ajudar a entender seus conteúdos, organizar suas finanças, fazer cálculos e analisar informações atuais quando necessário. O que você quer fazer hoje?" },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) window.location.replace("/login?redirect=%2Fchat");
+    void getValidSession().then((session) => {
+      if (!session) window.location.replace("/login?redirect=%2Fchat");
     });
   }, []);
 
@@ -41,14 +48,38 @@ function ChatPage() {
     setInput("");
     setLoading(true);
     try {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) { window.location.replace("/login?redirect=%2Fchat"); return; }
-      const response = await fetch("/api/chat", {
+      let session = await getValidSession();
+      if (!session) {
+        window.location.replace("/login?redirect=%2Fchat");
+        return;
+      }
+
+      let response = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ messages: next }),
       });
-      const result = await response.json();
+
+      if (response.status === 401) {
+        session = await getValidSession();
+        if (session) {
+          response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ messages: next }),
+          });
+        }
+      }
+
+      const result = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        setMessages((current) => [...current, { role: "assistant", content: result.message ?? "Sua sessão expirou. Faça login novamente." }]);
+        return;
+      }
+      if (!response.ok) {
+        setMessages((current) => [...current, { role: "assistant", content: result.message ?? "O Niro não conseguiu responder agora. Tente novamente." }]);
+        return;
+      }
       setMessages((current) => [...current, { role: "assistant", content: result.message ?? "Não consegui responder agora." }]);
     } catch {
       setMessages((current) => [...current, { role: "assistant", content: "Não consegui conectar com o Niro agora. Tente novamente em instantes." }]);
