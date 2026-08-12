@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Send, Sparkles, User } from "lucide-react";
+import { ArrowLeft, Send, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -16,8 +16,11 @@ const starters = [
   "Por onde começo a estudar A Mente do Dinheiro?",
 ];
 
+const NIRO_AVATAR = "/niro-avatar.webp";
+
 function NiroAvatar({ className = "" }: { className?: string }) {
-  return <img src="/niro-avatar.svg" alt="Niro" className={`shrink-0 object-cover ${className}`} />;
+  const [src, setSrc] = useState(NIRO_AVATAR);
+  return <img src={src} onError={() => setSrc("/assets/niro-avatar.png")} alt="Niro" className={`block shrink-0 object-cover ${className}`} />;
 }
 
 async function getValidSession() {
@@ -29,7 +32,7 @@ async function getValidSession() {
 
 function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Olá! Eu sou o Niro. 🦅\n\nPosso te ajudar a entender seus conteúdos, organizar suas finanças, fazer cálculos e analisar informações atuais quando necessário. O que você quer fazer hoje?" },
+    { role: "assistant", content: "Olá! Eu sou o Niro. 🦅\n\nPosso te ajudar a entender seus conteúdos, organizar suas finanças, fazer cálculos e pesquisar informações atuais na internet. O que você quer fazer hoje?" },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -99,11 +102,10 @@ function ChatPage() {
 
       <section className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-7">
         {messages.map((message, index) => <div key={`${message.role}-${index}`} className={`flex gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-          {message.role === "assistant" && <NiroAvatar className="mt-1 size-8 rounded-xl border border-primary/20 bg-black" />}
+          {message.role === "assistant" && <NiroAvatar className="mt-1 size-9 rounded-xl border border-primary/20 bg-black" />}
           <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${message.role === "user" ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-border bg-background/60 text-foreground"}`}>{message.content}</div>
-          {message.role === "user" && <div className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground"><User className="size-4" /></div>}
         </div>)}
-        {loading && <div className="flex gap-3"><NiroAvatar className="size-8 rounded-xl border border-primary/20 bg-black" /><div className="rounded-2xl rounded-bl-md border border-border bg-background/60 px-4 py-3 text-sm text-muted-foreground">Pensando...</div></div>}
+        {loading && <div className="flex gap-3"><NiroAvatar className="mt-1 size-9 rounded-xl border border-primary/20 bg-black" /><div className="rounded-2xl rounded-bl-md border border-border bg-background/60 px-4 py-3 text-sm text-muted-foreground">Pensando...</div></div>}
         {messages.length === 1 && <div className="grid gap-2 pt-2 sm:grid-cols-3">{starters.map((starter) => <button key={starter} type="button" onClick={() => void sendMessage(starter)} className="rounded-2xl border border-border bg-background/40 px-4 py-3 text-left text-xs font-medium text-muted-foreground transition hover:border-primary/30 hover:bg-primary/5 hover:text-foreground">{starter}</button>)}</div>}
       </section>
 
