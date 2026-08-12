@@ -1,0 +1,41 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
+
+const ADMIN_EMAIL = "alanperes814@gmail.com";
+
+export const Route = createFileRoute("/api/admin")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
+        if (!token) return Response.json({ authenticated: false, admin: false }, { status: 401 });
+        const url = process.env.VITE_SUPABASE_URL;
+        const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        if (!url || !key) return Response.json({ error: "Servidor não configurado." }, { status: 500 });
+        const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+        const { data, error } = await admin.auth.getUser(token);
+        const email = data.user?.email?.trim().toLowerCase();
+        if (error || email !== ADMIN_EMAIL) return Response.json({ authenticated: Boolean(email), admin: false }, { status: 403 });
+
+        const [{ count: users }, { data: subscriptions, error: subscriptionError }] = await Promise.all([
+          admin.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active"),
+          admin.from("subscriptions").select("email, plan, status, created_at, updated_at"),
+        ]);
+        if (subscriptionError) return Response.json({ error: subscriptionError.message }, { status: 500 });
+        const active = (subscriptions ?? []).filter((item) => item.status === "active");
+        return Response.json({
+          authenticated: true,
+          admin: true,
+          stats: {
+            activeUsers: users ?? 0,
+            subscriptions: subscriptions?.length ?? 0,
+            activeSubscriptions: active.length,
+            monthly: active.filter((item) => item.plan === "mensal").length,
+            annual: active.filter((item) => item.plan === "anual").length,
+          },
+          recent: (subscriptions ?? []).slice(-20).reverse(),
+        });
+      },
+    },
+  },
+});
