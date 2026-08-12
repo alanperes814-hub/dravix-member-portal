@@ -100,12 +100,18 @@ function MemberArea() {
   useEffect(() => {
     let active = true;
 
+    const goToLogin = () => {
+      // Force a full navigation so an unauthenticated visitor cannot remain
+      // on the protected route if client-side router state is stale.
+      window.location.replace("/login?redirect=%2F");
+    };
+
     const checkAccess = async () => {
       const { data } = await supabase.auth.getSession();
       const session = data.session;
 
       if (!session) {
-        await navigate({ to: "/login" });
+        goToLogin();
         return;
       }
 
@@ -119,7 +125,7 @@ function MemberArea() {
 
         if (response.status === 401 || !result.authenticated) {
           await supabase.auth.signOut();
-          await navigate({ to: "/login" });
+          goToLogin();
           return;
         }
 
@@ -204,7 +210,7 @@ function MemberArea() {
             type="button"
             onClick={async () => {
               await supabase.auth.signOut();
-              await navigate({ to: "/login" });
+              window.location.replace("/login?redirect=%2F");
             }}
             className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-accent hover:text-foreground"
           >
