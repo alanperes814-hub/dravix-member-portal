@@ -17,9 +17,12 @@ export const Route = createFileRoute("/api/admin")({
         const email = data.user?.email?.trim().toLowerCase();
         if (error || email !== ADMIN_EMAIL) return Response.json({ authenticated: Boolean(email), admin: false }, { status: 403 });
 
-        const [{ count: users }, { data: subscriptions, error: subscriptionError }] = await Promise.all([
+        const [{ count: users }, { data: subscriptions, error: subscriptionError }, { count: chatMessages }, { count: progressRecords }, { count: completedRecords }] = await Promise.all([
           admin.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active"),
           admin.from("subscriptions").select("email, plan, status, created_at, updated_at"),
+          admin.from("ai_chat_events").select("id", { count: "exact", head: true }),
+          admin.from("member_progress").select("id", { count: "exact", head: true }),
+          admin.from("member_progress").select("id", { count: "exact", head: true }).eq("completed", true),
         ]);
         if (subscriptionError) return Response.json({ error: subscriptionError.message }, { status: 500 });
         const active = (subscriptions ?? []).filter((item) => item.status === "active");
@@ -32,6 +35,9 @@ export const Route = createFileRoute("/api/admin")({
             activeSubscriptions: active.length,
             monthly: active.filter((item) => item.plan === "mensal").length,
             annual: active.filter((item) => item.plan === "anual").length,
+            chatMessages: chatMessages ?? 0,
+            progressRecords: progressRecords ?? 0,
+            completedRecords: completedRecords ?? 0,
           },
           recent: (subscriptions ?? []).slice(-20).reverse(),
         });
