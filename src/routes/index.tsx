@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Download } from "lucide-react";
+import { supabase } from "../lib/supabase";
 
 const ebookCover = { url: "/assets/ebook-mente-dinheiro.png" };
 const moduloCover = { url: "/assets/modulo-7-dias.png" };
@@ -91,12 +92,97 @@ const areas: Area[] = [
 ];
 
 function MemberArea() {
+  const navigate = useNavigate();
   const [pressed, setPressed] = useState<string | null>(null);
+  const [checkingAccess, setCheckingAccess] = useState(true);
+  const [accessError, setAccessError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const checkAccess = async () => {
+      const { data } = await supabase.auth.getSession();
+      const session = data.session;
+
+      if (!session) {
+        await navigate({ to: "/login" });
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/access", {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const result = await response.json();
+
+        if (!active) return;
+
+        if (response.status === 401 || !result.authenticated) {
+          await supabase.auth.signOut();
+          await navigate({ to: "/login" });
+          return;
+        }
+
+        if (!response.ok || !result.entitled) {
+          setAccessError(
+            "Não encontramos uma assinatura ativa para este e-mail. Se sua compra já foi aprovada, aguarde alguns minutos e tente novamente."
+          );
+          setCheckingAccess(false);
+          return;
+        }
+
+        setCheckingAccess(false);
+      } catch (error) {
+        console.error("Erro ao validar acesso:", error);
+        if (active) {
+          setAccessError("Não foi possível validar seu acesso agora. Tente novamente em alguns instantes.");
+          setCheckingAccess(false);
+        }
+      }
+    };
+
+    void checkAccess();
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   const press = (n: string) => {
     setPressed(n);
     window.setTimeout(() => setPressed((cur) => (cur === n ? null : cur)), 300);
   };
+
+  if (checkingAccess) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background px-6">
+        <div className="text-center">
+          <div className="mx-auto size-10 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
+          <p className="mt-4 text-sm text-muted-foreground">Validando seu acesso...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (accessError) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background px-5 py-12">
+        <section className="w-full max-w-md rounded-3xl border border-border bg-card/70 p-8 text-center shadow-2xl backdrop-blur-xl">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 font-display text-xl font-black text-brand-soft">
+            D
+          </div>
+          <h1 className="mt-6 font-display text-2xl font-black text-foreground">Acesso não liberado</h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{accessError}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-6 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25"
+          >
+            Tentar novamente
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -114,7 +200,16 @@ function MemberArea() {
               Plano {plano}
             </span>
           </div>
-          <div className="size-10 rounded-full bg-gradient-to-br from-primary to-accent border border-foreground/20 shadow-lg shadow-primary/20" />
+          <button
+            type="button"
+            onClick={async () => {
+              await supabase.auth.signOut();
+              await navigate({ to: "/login" });
+            }}
+            className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-accent hover:text-foreground"
+          >
+            Sair
+          </button>
         </div>
       </header>
 
@@ -156,7 +251,7 @@ function MemberArea() {
                   href={a.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${baseClasses} sm:col-span-2 lg:col-span-2 flex flex-col md:flex-row`}
+                  className={`${baseClasses} flex flex-col md:flex-row sm:col-span-2 lg:col-span-2`}
                   onClick={() => press(a.n)}
                 >
                   <div className="relative h-64 shrink-0 overflow-hidden md:h-auto md:w-1/2">
@@ -192,15 +287,9 @@ function MemberArea() {
 
             const content = (
               <div className="flex flex-col gap-4 p-6">
-                <h2 className="font-display text-xl font-bold text-foreground">
-                  {a.titulo}
-                </h2>
+                <h2 className="font-display text-xl font-bold text-foreground">{a.titulo}</h2>
                 <span className="inline-flex items-center justify-center gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                  {isDownload ? (
-                    <Download className="size-4" strokeWidth={2.5} />
-                  ) : (
-                    <ArrowUpRight className="size-4" strokeWidth={2.5} />
-                  )}
+                  {isDownload ? <Download className="size-4" strokeWidth={2.5} /> : <ArrowUpRight className="size-4" strokeWidth={2.5} />}
                   {isDownload ? "Baixar PDF" : "Acessar"}
                 </span>
               </div>
@@ -208,13 +297,7 @@ function MemberArea() {
 
             if (isDownload) {
               return (
-                <a
-                  key={a.n}
-                  href={a.href}
-                  download={a.file}
-                  className={baseClasses}
-                  onClick={() => press(a.n)}
-                >
+                <a key={a.n} href={a.href} download={a.file} className={baseClasses} onClick={() => press(a.n)}>
                   {cover}
                   {content}
                 </a>
@@ -239,9 +322,7 @@ function MemberArea() {
       </main>
 
       <footer className="border-t border-border py-8 text-center">
-        <p className="font-display text-sm font-bold tracking-widest text-muted-foreground">
-          DRAVIX
-        </p>
+        <p className="font-display text-sm font-bold tracking-widest text-muted-foreground">DRAVIX</p>
       </footer>
     </div>
   );
