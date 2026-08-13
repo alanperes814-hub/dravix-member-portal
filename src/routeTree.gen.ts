@@ -10,33 +10,180 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as NovidadesRouteImport } from './routes/novidades'
+import { Route as PrimeiroAcessoRouteImport } from './routes/primeiro-acesso'
+import { Route as ProgressoRouteImport } from './routes/progresso'
+import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as ApiAccessRouteImport } from './routes/api/access'
+import { Route as ApiAdminRouteImport } from './routes/api/admin'
+import { Route as ApiFirstAccessRouteImport } from './routes/api/first-access'
+import { Route as ApiKiwifyWebhookRouteImport } from './routes/api/kiwify/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NovidadesRoute = NovidadesRouteImport.update({
+  id: '/novidades',
+  path: '/novidades',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrimeiroAcessoRoute = PrimeiroAcessoRouteImport.update({
+  id: '/primeiro-acesso',
+  path: '/primeiro-acesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgressoRoute = ProgressoRouteImport.update({
+  id: '/progresso',
+  path: '/progresso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
+  id: '/recuperar-senha',
+  path: '/recuperar-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAccessRoute = ApiAccessRouteImport.update({
+  id: '/api/access',
+  path: '/api/access',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminRoute = ApiAdminRouteImport.update({
+  id: '/api/admin',
+  path: '/api/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFirstAccessRoute = ApiFirstAccessRouteImport.update({
+  id: '/api/first-access',
+  path: '/api/first-access',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiKiwifyWebhookRoute = ApiKiwifyWebhookRouteImport.update({
+  id: '/api/kiwify/webhook',
+  path: '/api/kiwify/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/login': typeof LoginRoute
+  '/novidades': typeof NovidadesRoute
+  '/primeiro-acesso': typeof PrimeiroAcessoRoute
+  '/progresso': typeof ProgressoRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/api/access': typeof ApiAccessRoute
+  '/api/admin': typeof ApiAdminRoute
+  '/api/first-access': typeof ApiFirstAccessRoute
+  '/api/kiwify/webhook': typeof ApiKiwifyWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/login': typeof LoginRoute
+  '/novidades': typeof NovidadesRoute
+  '/primeiro-acesso': typeof PrimeiroAcessoRoute
+  '/progresso': typeof ProgressoRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/api/access': typeof ApiAccessRoute
+  '/api/admin': typeof ApiAdminRoute
+  '/api/first-access': typeof ApiFirstAccessRoute
+  '/api/kiwify/webhook': typeof ApiKiwifyWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/login': typeof LoginRoute
+  '/novidades': typeof NovidadesRoute
+  '/primeiro-acesso': typeof PrimeiroAcessoRoute
+  '/progresso': typeof ProgressoRoute
+  '/recuperar-senha': typeof RecuperarSenhaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/api/access': typeof ApiAccessRoute
+  '/api/admin': typeof ApiAdminRoute
+  '/api/first-access': typeof ApiFirstAccessRoute
+  '/api/kiwify/webhook': typeof ApiKiwifyWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/novidades'
+    | '/primeiro-acesso'
+    | '/progresso'
+    | '/recuperar-senha'
+    | '/redefinir-senha'
+    | '/api/access'
+    | '/api/admin'
+    | '/api/first-access'
+    | '/api/kiwify/webhook'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/novidades'
+    | '/primeiro-acesso'
+    | '/progresso'
+    | '/recuperar-senha'
+    | '/redefinir-senha'
+    | '/api/access'
+    | '/api/admin'
+    | '/api/first-access'
+    | '/api/kiwify/webhook'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/novidades'
+    | '/primeiro-acesso'
+    | '/progresso'
+    | '/recuperar-senha'
+    | '/redefinir-senha'
+    | '/api/access'
+    | '/api/admin'
+    | '/api/first-access'
+    | '/api/kiwify/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  LoginRoute: typeof LoginRoute
+  NovidadesRoute: typeof NovidadesRoute
+  PrimeiroAcessoRoute: typeof PrimeiroAcessoRoute
+  ProgressoRoute: typeof ProgressoRoute
+  RecuperarSenhaRoute: typeof RecuperarSenhaRoute
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  ApiAccessRoute: typeof ApiAccessRoute
+  ApiAdminRoute: typeof ApiAdminRoute
+  ApiFirstAccessRoute: typeof ApiFirstAccessRoute
+  ApiKiwifyWebhookRoute: typeof ApiKiwifyWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +195,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/novidades': {
+      id: '/novidades'
+      path: '/novidades'
+      fullPath: '/novidades'
+      preLoaderRoute: typeof NovidadesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/primeiro-acesso': {
+      id: '/primeiro-acesso'
+      path: '/primeiro-acesso'
+      fullPath: '/primeiro-acesso'
+      preLoaderRoute: typeof PrimeiroAcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/progresso': {
+      id: '/progresso'
+      path: '/progresso'
+      fullPath: '/progresso'
+      preLoaderRoute: typeof ProgressoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recuperar-senha': {
+      id: '/recuperar-senha'
+      path: '/recuperar-senha'
+      fullPath: '/recuperar-senha'
+      preLoaderRoute: typeof RecuperarSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/access': {
+      id: '/api/access'
+      path: '/api/access'
+      fullPath: '/api/access'
+      preLoaderRoute: typeof ApiAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin': {
+      id: '/api/admin'
+      path: '/api/admin'
+      fullPath: '/api/admin'
+      preLoaderRoute: typeof ApiAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/first-access': {
+      id: '/api/first-access'
+      path: '/api/first-access'
+      fullPath: '/api/first-access'
+      preLoaderRoute: typeof ApiFirstAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/kiwify/webhook': {
+      id: '/api/kiwify/webhook'
+      path: '/api/kiwify/webhook'
+      fullPath: '/api/kiwify/webhook'
+      preLoaderRoute: typeof ApiKiwifyWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  LoginRoute: LoginRoute,
+  NovidadesRoute: NovidadesRoute,
+  PrimeiroAcessoRoute: PrimeiroAcessoRoute,
+  ProgressoRoute: ProgressoRoute,
+  RecuperarSenhaRoute: RecuperarSenhaRoute,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
+  ApiAccessRoute: ApiAccessRoute,
+  ApiAdminRoute: ApiAdminRoute,
+  ApiFirstAccessRoute: ApiFirstAccessRoute,
+  ApiKiwifyWebhookRoute: ApiKiwifyWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
