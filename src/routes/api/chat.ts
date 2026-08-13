@@ -163,4 +163,4 @@ export const Route = createFileRoute("/api/chat")({ server: { handlers: { POST: 
   if (!text) return Response.json({ message: "Não consegui formular uma resposta agora. Tente novamente." });
   void admin.from("ai_chat_events").insert({ user_id: userId, event_type: "message" }).then(({ error }) => { if (error) console.error("Niro event error:", error); });
   return Response.json({ message: text });
-} catch (error) { console.error("Niro error:", error); return Response.json({ message: "O Niro encontrou um erro temporário. Tente novamente." }, { status: 500 }); } } } });
+} catch (error) { console.error("Niro error:", error); return Response.json({ message: "O Niro encontrou um erro temporário. Tente novamente." }, { status: 500 }); } } } } });
