@@ -22,19 +22,41 @@ export const Route = createFileRoute("/api/first-access")({
             return Response.json({ message: "Serviço de autenticação indisponível." }, { status: 500 });
           }
 
-          const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
-          const { data: subscription, error: subscriptionError } = await admin.from("subscriptions").select("email").ilike("email", normalizedEmail).limit(1).maybeSingle();
+          const admin = createClient(supabaseUrl, serviceRoleKey, {
+            auth: { autoRefreshToken: false, persistSession: false },
+          });
 
-          if (subscriptionError || (!subscription && normalizedEmail !== TEST_OWNER_EMAIL)) {
-            return Response.json({ message: "Não encontramos uma compra ou assinatura para este e-mail." }, { status: 403 });
+          const { data: subscription, error: subscriptionError } = await admin
+            .from("subscriptions")
+            .select("email, status")
+            .ilike("email", normalizedEmail)
+            .limit(1)
+            .maybeSingle();
+
+          if (subscriptionError) {
+            console.error("First access subscription lookup failed:", subscriptionError);
+            return Response.json({ message: "Não foi possível verificar sua conta." }, { status: 500 });
           }
 
-          const { data: users, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-          if (listError) return Response.json({ message: "Não foi possível verificar sua conta." }, { status: 500 });
+          const isTestOwner = normalizedEmail === TEST_OWNER_EMAIL;
+          const hasActiveSubscription = subscription?.status === "active";
 
-          const existing = users.users.find((user) => user.email?.toLowerCase() === normalizedEmail);
-          if (existing) {
-            return Response.json({ message: "Este e-mail já possui uma conta. Use o login ou a recuperação de senha." }, { status: 409 });
+          if (!isTestOwner && !hasActiveSubscription) {
+            return Response.json({ message: "Não encontramos uma compra ou assinatura ativa para este e-mail." }, { status: 403 });
+          }
+
+          const { data: existingUser, error: getUserError } = await admin.auth.admin.getUserByEmail(normalizedEmail);
+
+          if (getUserError && !/not found/i.test(getUserError.message)) {
+            console.error("First access user lookup failed:", getUserError);
+            return Response.json({ message: "Não foi possível verificar sua conta." }, { status: 500 });
+          }
+
+          if (existingUser?.user) {
+            return Response.json(
+              { message: "Este e-mail já possui uma conta. Use o login ou a recuperação de senha." },
+              { status: 409 },
+            );
           }
 
           const { error: createError } = await admin.auth.admin.createUser({
