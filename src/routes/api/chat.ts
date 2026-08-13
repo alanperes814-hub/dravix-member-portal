@@ -93,11 +93,11 @@ function formatNumber(value: number) {
 }
 
 function fallbackProductAnswer(query: string) {
-  const docs = retrieveNiroKnowledge(query, 4);
+  const docs = retrieveNiroKnowledge(query, 2);
   if (!docs.length) return null;
-  const uniqueSources = [...new Set(docs.map((doc) => doc.source))];
-  const details = docs.slice(0, 3).map((doc) => `**${doc.title}**\n${doc.content}`).join("\n\n");
-  return `Com base nos materiais da Dravix (${uniqueSources.join(", ")}):\n\n${details}`;
+  const source = docs[0];
+  // Fallback sem OpenAI: nunca despeja capítulos inteiros na conversa.
+  return `Encontrei este ponto nos materiais da Dravix: **${source.title}**.\n\n${source.content.slice(0, 900)}${source.content.length > 900 ? "…" : ""}`;
 }
 
 async function getCurrentSelic() {
@@ -162,7 +162,15 @@ export const Route = createFileRoute("/api/chat")({
 
           const userMessages = safeMessages.filter((message) => message.role === "user");
           const userQuery = userMessages[userMessages.length - 1]?.content ?? "";
-          const knowledge = retrieveNiroKnowledge(userQuery, 8).map((doc) => `### ${doc.source} — ${doc.title}\n${doc.content}`).join("\n\n");
+
+          // A base de conhecimento é memória especializada, não o mecanismo de resposta.
+          // Só consultamos os materiais quando a pergunta realmente é sobre um produto
+          // ou pede um capítulo/dia/missão/exercício específico. Perguntas gerais ficam
+          // livres para o modelo conversar como um mini ChatGPT.
+          const productQuestion = /(a mente do dinheiro|mente do dinheiro|7 dias da reprogramação mental|reprogramação mental|desafio 30 dias|desafio de 30 dias|capítulo|dia\s*\d+\b|missão|exercício|livro|material(?:s)? da dravix|produto(?:s)? da dravix)/i.test(userQuery);
+          const knowledge = productQuestion
+            ? retrieveNiroKnowledge(userQuery, 8).map((doc) => `### ${doc.source} — ${doc.title}\n${doc.content}`).join("\n\n")
+            : "";
           const deterministicMath = basicMath(userQuery);
           const selic = asksSelic(userQuery) ? await getCurrentSelic() : null;
           const selicContext = selic ? `DADO OFICIAL DO BANCO CENTRAL CONSULTADO AGORA: Selic = ${selic.value}% ao ano; data do registro: ${selic.date}. Use esse dado como prioridade para a pergunta sobre Selic e informe a data.` : "";
