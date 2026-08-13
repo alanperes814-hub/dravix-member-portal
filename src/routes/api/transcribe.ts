@@ -30,6 +30,7 @@ export const Route = createFileRoute("/api/transcribe")({
           upstream.append("model", "gpt-4o-mini-transcribe");
           upstream.append("language", "pt");
           upstream.append("response_format", "json");
+          upstream.append("prompt", "Transcrição em português brasileiro. Preserve nomes próprios, números, valores em reais, porcentagens, termos financeiros, nomes de livros e palavras em inglês. Não resuma nem corrija o conteúdo: transcreva o que a pessoa falou.");
           const response = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: `Bearer ${openaiKey}` }, body: upstream });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) { console.error("Niro transcription error:", data); return Response.json({ message: "Não consegui transcrever sua fala. Tente novamente." }, { status: 502 }); }
