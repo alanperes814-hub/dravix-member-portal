@@ -35,7 +35,7 @@ jobs:
           const knowledge = productQuestion
             ? retrieveNiroKnowledge(userQuery, 8).map((doc) => `### ${doc.source} — ${doc.title}\\n${doc.content}`).join("\\n\\n")
             : "";'''
-          text, count = re.subn(pattern, replacement, text, count=1)
+          text, count = re.subn(pattern, lambda _: replacement, text, count=1)
           if count != 1:
               raise SystemExit('knowledge routing block not found')
 
