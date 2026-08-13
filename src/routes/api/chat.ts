@@ -119,7 +119,7 @@ function asksSelic(query: string) {
 }
 
 async function callOpenAI(openaiKey: string, input: Array<{ role: "user" | "assistant"; content: string }>, instructions: string, tools?: any[], toolChoice?: any) {
-  const body: Record<string, unknown> = { model: "gpt-5-mini", instructions, input, max_output_tokens: 3000 };
+  const body: Record<string, unknown> = { model: "gpt-5.2", instructions, input, max_output_tokens: 4000, reasoning: { effort: "high" } };
   if (tools?.length) body.tools = tools;
   if (toolChoice) body.tool_choice = toolChoice;
   const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${openaiKey}` }, body: JSON.stringify(body) });
@@ -162,12 +162,7 @@ export const Route = createFileRoute("/api/chat")({
 
           const userMessages = safeMessages.filter((message) => message.role === "user");
           const userQuery = userMessages[userMessages.length - 1]?.content ?? "";
-
-          // A base de conhecimento é memória especializada, não o mecanismo de resposta.
-          // Só consultamos os materiais quando a pergunta realmente é sobre um produto
-          // ou pede um capítulo/dia/missão/exercício específico. Perguntas gerais ficam
-          // livres para o modelo conversar como um mini ChatGPT.
-          const productQuestion = /(a mente do dinheiro|mente do dinheiro|7 dias da reprogramação mental|reprogramação mental|desafio 30 dias|desafio de 30 dias|capítulo|dia\s*\d+\b|missão|exercício|livro|material(?:s)? da dravix|produto(?:s)? da dravix)/i.test(userQuery);
+          const productQuestion = /(a mente do dinheiro|mente do dinheiro|7 dias da reprogramação mental|reprogramação mental|desafio 30 dias|desafio de 30 dias|capítulo|\bdia\s*\d+\b|missão|exercício|livro|material(?:s)? da dravix|produto(?:s)? da dravix)/i.test(userQuery);
           const knowledge = productQuestion
             ? retrieveNiroKnowledge(userQuery, 8).map((doc) => `### ${doc.source} — ${doc.title}\n${doc.content}`).join("\n\n")
             : "";
