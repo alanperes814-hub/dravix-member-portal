@@ -1,0 +1,50 @@
+name: Upgrade Niro
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  upgrade:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Improve knowledge routing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('src/routes/api/chat.ts')
+          text = path.read_text(encoding='utf-8')
+
+          old = '''          const userMessages = safeMessages.filter((message) => message.role === "user");\n          const userQuery = userMessages[userMessages.length - 1]?.content ?? "";\n          const knowledge = retrieveNiroKnowledge(userQuery, 8).map((doc) => `### ${doc.source} — ${doc.title}\\n${doc.content}`).join("\\n\\n");'''
+
+          new = '''          const userMessages = safeMessages.filter((message) => message.role === "user");\n          const userQuery = userMessages[userMessages.length - 1]?.content ?? "";\n\n          // A base de conhecimento é memória especializada, não o mecanismo de resposta.\n          // Só consultamos os materiais quando a pergunta realmente é sobre um produto\n          // ou pede um capítulo/dia/missão/exercício específico. Perguntas gerais ficam\n          // livres para o modelo conversar como um mini ChatGPT.\n          const productQuestion = /(a mente do dinheiro|mente do dinheiro|7 dias da reprogramação mental|reprogramação mental|desafio 30 dias|desafio de 30 dias|capítulo|\bdia\\s*\\d+\\b|missão|exercício|livro|material(?:s)? da dravix|produto(?:s)? da dravix)/i.test(userQuery);\n          const knowledge = productQuestion\n            ? retrieveNiroKnowledge(userQuery, 8).map((doc) => `### ${doc.source} — ${doc.title}\\n${doc.content}`).join("\\n\\n")\n            : "";'''
+
+          if old not in text:
+              raise SystemExit('target block not found')
+          text = text.replace(old, new, 1)
+
+          old_fallback = '''function fallbackProductAnswer(query: string) {\n  const docs = retrieveNiroKnowledge(query, 4);\n  if (!docs.length) return null;\n  const uniqueSources = [...new Set(docs.map((doc) => doc.source))];\n  const details = docs.slice(0, 3).map((doc) => `**${doc.title}**\\n${doc.content}`).join("\\n\\n");\n  return `Com base nos materiais da Dravix (${uniqueSources.join(", ")}):\\n\\n${details}`;\n}'''
+
+          new_fallback = '''function fallbackProductAnswer(query: string) {\n  const docs = retrieveNiroKnowledge(query, 2);\n  if (!docs.length) return null;\n  const source = docs[0];\n  // Fallback sem OpenAI: nunca despeja capítulos inteiros na conversa.\n  return `Encontrei este ponto nos materiais da Dravix: **${source.title}**.\\n\\n${source.content.slice(0, 900)}${source.content.length > 900 ? "…" : ""}`;\n}'''
+
+          if old_fallback not in text:
+              raise SystemExit('fallback block not found')
+          text = text.replace(old_fallback, new_fallback, 1)
+
+          path.write_text(text, encoding='utf-8')
+          PY
+
+      - name: Commit upgrade
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/routes/api/chat.ts
+          git diff --cached --quiet || git commit -m "Make Niro conversational and selective with knowledge base"
+          git push
