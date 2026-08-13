@@ -92,7 +92,7 @@ function fallbackProductAnswer(query: string) {
   const docs = retrieveNiroKnowledge(query, 2);
   if (!docs.length) return null;
   const source = docs[0];
-  return `Posso te explicar essa ideia. Ela aparece no material em **${source.title}**. O ponto principal é ${source.content.slice(0, 700)}${source.content.length > 700 ? "…" : ""}`;
+  return `Não consegui acessar o motor de conversa agora, mas posso te explicar a ideia principal de **${source.title}**: ${source.content.slice(0, 500)}${source.content.length > 500 ? "…" : ""}`;
 }
 async function getCurrentSelic() {
   try {
