@@ -21,7 +21,6 @@ function json(data: unknown, status = 200) {
 export const Route = createFileRoute("/api/kiwify/webhook")({
   server: {
     handlers: {
-      // Health check so the endpoint can be verified without sending a real purchase.
       GET: async () => {
         return json({ ok: true, service: "kiwify-webhook" });
       },
@@ -31,26 +30,31 @@ export const Route = createFileRoute("/api/kiwify/webhook")({
 
         try {
           const body = await request.json();
+          // Kiwify may wrap the order data under `order`. Support both the
+          // wrapped payload shown in the webhook logs and a flat payload.
+          const order = body?.order ?? body;
+          const customer = order?.Customer ?? body?.Customer;
+          const product = order?.Product ?? body?.Product;
+
           console.log("[Kiwify] webhook recebido", {
             receivedAt,
-            event: body?.webhook_event_type,
-            orderStatus: body?.order_status,
-            orderId: body?.order_id,
-            email: body?.Customer?.email,
-            productId: body?.Product?.product_id,
+            event: order?.webhook_event_type,
+            orderStatus: order?.order_status,
+            orderId: order?.order_id,
+            email: customer?.email,
+            productId: product?.product_id,
           });
 
-          const email = body?.Customer?.email?.trim()?.toLowerCase();
-          const orderStatus = body?.order_status;
-          const customerId = body?.Customer?.id ?? body?.order_id;
-          const productId = body?.Product?.product_id;
+          const email = customer?.email?.trim()?.toLowerCase();
+          const orderStatus = order?.order_status;
+          const customerId = customer?.id ?? order?.order_id;
+          const productId = product?.product_id;
 
           if (!email) {
             console.error("[Kiwify] webhook sem e-mail do comprador");
             return json({ success: false, message: "E-mail do comprador não encontrado." }, 400);
           }
 
-          // Only approved payments grant access.
           if (orderStatus !== "paid") {
             console.log("[Kiwify] evento recebido sem liberação de acesso", {
               orderStatus,
@@ -60,11 +64,11 @@ export const Route = createFileRoute("/api/kiwify/webhook")({
           }
 
           const productText = [
-            body?.Product?.name,
-            body?.Product?.product_name,
-            body?.Product?.title,
-            body?.product_name,
-            body?.plan,
+            product?.name,
+            product?.product_name,
+            product?.title,
+            order?.product_name,
+            order?.plan,
           ]
             .filter(Boolean)
             .join(" ")
@@ -93,7 +97,7 @@ export const Route = createFileRoute("/api/kiwify/webhook")({
             return json({ success: false, message: "Erro ao salvar comprador." }, 500);
           }
 
-          console.log("[Kiwify] acesso liberado", { email, plan, orderId: body?.order_id });
+          console.log("[Kiwify] acesso liberado", { email, plan, orderId: order?.order_id });
           return json({ success: true, message: "Webhook processado com sucesso." });
         } catch (error) {
           console.error("[Kiwify] erro inesperado no webhook", {
