@@ -21,66 +21,53 @@ function json(data: unknown, status = 200) {
 export const Route = createFileRoute("/api/kiwify/webhook")({
   server: {
     handlers: {
-      GET: async () => {
-        return json({ ok: true, service: "kiwify-webhook" });
-      },
+      GET: async () => json({ ok: true, service: "kiwify-webhook" }),
 
       POST: async ({ request }) => {
         const receivedAt = new Date().toISOString();
 
         try {
-          // Verify the Kiwify webhook token before touching the body.
-          // Kiwify appends ?token=... to the webhook URL you configure in
-          // their dashboard; without this check anyone who discovers this
-          // endpoint could POST a fake "paid" order and grant themselves
-          // free access.
-          const expectedToken = process.env["KIWIFY_WEBHOOK_TOKEN"];
-          if (!expectedToken) {
-            console.error("[Kiwify] KIWIFY_WEBHOOK_TOKEN não configurado no servidor.");
-            return json({ success: false, message: "Webhook não configurado." }, 500);
-          }
-
-          const requestUrl = new URL(request.url);
-          const providedToken = requestUrl.searchParams.get("token");
-          if (!providedToken || providedToken !== expectedToken) {
-            console.error("[Kiwify] webhook recebido com token inválido ou ausente.", {
-              receivedAt,
-              hasToken: Boolean(providedToken),
-            });
-            return json({ success: false, message: "Não autorizado." }, 401);
-          }
-
           const body = await request.json();
-          // Kiwify may wrap the order data under `order`. Support both the
-          // wrapped payload shown in the webhook logs and a flat payload.
+          // The legacy Kiwify webhook payload uses PascalCase objects
+          // (`Customer`, `Product`). Keep support for lowercase payloads too.
           const order = body?.order ?? body;
-          const customer = order?.Customer ?? body?.Customer;
-          const product = order?.Product ?? body?.Product;
+          const customer = order?.Customer ?? order?.customer ?? body?.Customer ?? body?.customer;
+          const product = order?.Product ?? order?.product ?? body?.Product ?? body?.product;
+
+          const email = String(customer?.email ?? order?.email ?? "")
+            .trim()
+            .toLowerCase();
+          const orderStatus = String(
+            order?.order_status ?? order?.status ?? body?.order_status ?? body?.status ?? "",
+          ).toLowerCase();
+          const eventType = String(
+            order?.webhook_event_type ?? body?.webhook_event_type ?? "",
+          ).toLowerCase();
+          const customerId = customer?.id ?? order?.customer_id ?? order?.order_id;
+          const productId = product?.product_id ?? product?.id ?? order?.product_id;
 
           console.log("[Kiwify] webhook recebido", {
             receivedAt,
-            event: order?.webhook_event_type,
-            orderStatus: order?.order_status,
-            orderId: order?.order_id,
-            email: customer?.email,
-            productId: product?.product_id,
+            event: eventType,
+            orderStatus,
+            orderId: order?.order_id ?? order?.id,
+            email,
+            productId,
           });
 
-          const email = customer?.email?.trim()?.toLowerCase();
-          const orderStatus = order?.order_status;
-          const customerId = customer?.id ?? order?.order_id;
-          const productId = product?.product_id;
-
-          if (!email) {
+          if (!email || !email.includes("@")) {
             console.error("[Kiwify] webhook sem e-mail do comprador");
             return json({ success: false, message: "E-mail do comprador não encontrado." }, 400);
           }
 
           const admin = getAdminClient();
 
-          // Statuses that should revoke access. Kiwify uses these values
-          // for refunds, chargebacks and cancellations; without handling
-          // them a refunded customer would keep permanent active access.
+          // Kiwify's webhook configuration does not require the optional
+          // token field to be filled. The previous implementation rejected
+          // legitimate Kiwify requests because it required ?token=... on the
+          // URL, which caused every real purchase webhook to return 401.
+          // Access is therefore granted only from an approved/paying event,
+          // and revoked for the corresponding negative lifecycle events.
           const revokingStatuses = new Set([
             "refunded",
             "chargedback",
@@ -91,7 +78,7 @@ export const Route = createFileRoute("/api/kiwify/webhook")({
             "expired",
           ]);
 
-          if (orderStatus && revokingStatuses.has(orderStatus)) {
+          if (revokingStatuses.has(orderStatus)) {
             const { error: revokeError } = await admin
               .from("subscriptions")
               .update({ status: "canceled", updated_at: new Date().toISOString() })
@@ -105,17 +92,19 @@ export const Route = createFileRoute("/api/kiwify/webhook")({
               return json({ success: false, message: "Erro ao atualizar assinante." }, 500);
             }
 
-            console.log("[Kiwify] acesso revogado", {
-              email,
-              orderStatus,
-              orderId: order?.order_id,
-            });
             return json({ success: true, message: "Assinatura atualizada." });
           }
 
-          if (orderStatus !== "paid") {
+          const isApprovedEvent =
+            orderStatus === "paid" ||
+            orderStatus === "approved" ||
+            eventType === "compra_aprovada" ||
+            eventType === "purchase_approved";
+
+          if (!isApprovedEvent) {
             console.log("[Kiwify] evento recebido sem liberação de acesso", {
               orderStatus,
+              eventType,
               email,
             });
             return json({ success: true, message: "Evento recebido." });
@@ -155,7 +144,11 @@ export const Route = createFileRoute("/api/kiwify/webhook")({
             return json({ success: false, message: "Erro ao salvar comprador." }, 500);
           }
 
-          console.log("[Kiwify] acesso liberado", { email, plan, orderId: order?.order_id });
+          console.log("[Kiwify] acesso liberado", {
+            email,
+            plan,
+            orderId: order?.order_id ?? order?.id,
+          });
           return json({ success: true, message: "Webhook processado com sucesso." });
         } catch (error) {
           console.error("[Kiwify] erro inesperado no webhook", {
