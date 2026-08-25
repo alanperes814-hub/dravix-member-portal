@@ -85,6 +85,12 @@ function LoginPage() {
           <Link to="/primeiro-acesso" className="mt-3 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-md shadow-primary/20 transition hover:bg-primary/90">Clique aqui — Primeiro acesso</Link>
         </div>
 
+        <div className="mt-4 rounded-2xl border border-border bg-background/40 p-4 text-center">
+          <p className="text-sm font-semibold text-foreground">Não conseguiu acessar?</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Fale com o suporte da Dravix pelo WhatsApp.</p>
+          <a href="https://wa.me/5547997362344?text=Ol%C3%A1%2C%20n%C3%A3o%20consegui%20acessar%20meu%20produto%20e%20preciso%20de%20ajuda." target="_blank" rel="noreferrer" className="mt-3 inline-flex rounded-xl bg-[#25D366] px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90">Falar com a Dravix no WhatsApp</a>
+        </div>
+
         <div className="mt-5 text-center">
           <Link to="/recuperar-senha" className="text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline">Esqueci minha senha</Link>
         </div>
