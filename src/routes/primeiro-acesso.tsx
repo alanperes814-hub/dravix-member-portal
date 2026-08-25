@@ -57,6 +57,20 @@ function FirstAccessPage() {
           {error && <p className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
           <button disabled={loading} className="w-full rounded-2xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground disabled:opacity-60">{loading ? "Criando acesso..." : "Criar minha senha"}</button>
         </form>
+
+        <div className="mt-6 rounded-2xl border border-border bg-background/60 px-4 py-4 text-center">
+          <p className="text-sm font-semibold text-foreground">Não conseguiu acessar?</p>
+          <p className="mt-1 text-xs text-muted-foreground">Fale com o suporte da Dravix pelo WhatsApp.</p>
+          <a
+            href="https://wa.me/5547997362344?text=Ol%C3%A1%2C%20n%C3%A3o%20consegui%20acessar%20meu%20produto%20e%20preciso%20de%20ajuda."
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex items-center justify-center rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+          >
+            Falar com a Dravix no WhatsApp
+          </a>
+        </div>
+
         <p className="mt-6 text-center text-xs text-muted-foreground"><Link to="/login" className="font-semibold text-brand-soft hover:underline">Voltar para o login</Link></p>
       </section>
     </main>
