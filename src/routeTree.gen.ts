@@ -19,6 +19,7 @@ import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ApiAccessRouteImport } from './routes/api/access'
 import { Route as ApiAdminRouteImport } from './routes/api/admin'
+import { Route as ApiCheckPurchaseRouteImport } from './routes/api/check-purchase'
 import { Route as ApiFirstAccessRouteImport } from './routes/api/first-access'
 import { Route as ApiKiwifyWebhookRouteImport } from './routes/api/kiwify/webhook'
 
@@ -72,6 +73,11 @@ const ApiAdminRoute = ApiAdminRouteImport.update({
   path: '/api/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCheckPurchaseRoute = ApiCheckPurchaseRouteImport.update({
+  id: '/api/check-purchase',
+  path: '/api/check-purchase',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFirstAccessRoute = ApiFirstAccessRouteImport.update({
   id: '/api/first-access',
   path: '/api/first-access',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/api/access': typeof ApiAccessRoute
   '/api/admin': typeof ApiAdminRoute
+  '/api/check-purchase': typeof ApiCheckPurchaseRoute
   '/api/first-access': typeof ApiFirstAccessRoute
   '/api/kiwify/webhook': typeof ApiKiwifyWebhookRoute
 }
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/api/access': typeof ApiAccessRoute
   '/api/admin': typeof ApiAdminRoute
+  '/api/check-purchase': typeof ApiCheckPurchaseRoute
   '/api/first-access': typeof ApiFirstAccessRoute
   '/api/kiwify/webhook': typeof ApiKiwifyWebhookRoute
 }
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/api/access': typeof ApiAccessRoute
   '/api/admin': typeof ApiAdminRoute
+  '/api/check-purchase': typeof ApiCheckPurchaseRoute
   '/api/first-access': typeof ApiFirstAccessRoute
   '/api/kiwify/webhook': typeof ApiKiwifyWebhookRoute
 }
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/api/access'
     | '/api/admin'
+    | '/api/check-purchase'
     | '/api/first-access'
     | '/api/kiwify/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/api/access'
     | '/api/admin'
+    | '/api/check-purchase'
     | '/api/first-access'
     | '/api/kiwify/webhook'
   id:
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/api/access'
     | '/api/admin'
+    | '/api/check-purchase'
     | '/api/first-access'
     | '/api/kiwify/webhook'
   fileRoutesById: FileRoutesById
@@ -182,6 +194,7 @@ export interface RootRouteChildren {
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   ApiAccessRoute: typeof ApiAccessRoute
   ApiAdminRoute: typeof ApiAdminRoute
+  ApiCheckPurchaseRoute: typeof ApiCheckPurchaseRoute
   ApiFirstAccessRoute: typeof ApiFirstAccessRoute
   ApiKiwifyWebhookRoute: typeof ApiKiwifyWebhookRoute
 }
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/check-purchase': {
+      id: '/api/check-purchase'
+      path: '/api/check-purchase'
+      fullPath: '/api/check-purchase'
+      preLoaderRoute: typeof ApiCheckPurchaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/first-access': {
       id: '/api/first-access'
       path: '/api/first-access'
@@ -286,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   ApiAccessRoute: ApiAccessRoute,
   ApiAdminRoute: ApiAdminRoute,
+  ApiCheckPurchaseRoute: ApiCheckPurchaseRoute,
   ApiFirstAccessRoute: ApiFirstAccessRoute,
   ApiKiwifyWebhookRoute: ApiKiwifyWebhookRoute,
 }

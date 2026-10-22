@@ -75,13 +75,13 @@ function calculateSimpleExpression(query: string): string | null {
   const cleaned = query.replace(/r\$\s*/gi, "").replace(/\s+/g, " ").trim();
   const percent = cleaned.match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:de|do|da)\s*(\d+(?:[.,]\d+)?)/i);
   if (percent) {
-    const p = Number(percent[1].replace(",", "."));
-    const value = Number(percent[2].replace(",", "."));
+    const p = Number((percent[1] ?? "").replace(",", "."));
+    const value = Number((percent[2] ?? "").replace(",", "."));
     return `${formatNumber((p / 100) * value)} (${formatNumber(p)}% de ${formatNumber(value)}).`;
   }
   const match = cleaned.match(/(?:quanto (?:é|da|dá)|calcule|calcular|resultado de)?\s*([0-9][0-9.,\s+\-*/x×()]*[0-9)])\s*\??$/i);
   if (!match) return null;
-  const expression = match[1].replace(/\./g, "").replace(/,/g, ".").replace(/[x×]/gi, "*");
+  const expression = (match[1] ?? "").replace(/\./g, "").replace(/,/g, ".").replace(/[x×]/gi, "*");
   if (!/^[0-9+\-*/().\s]+$/.test(expression) || expression.length > 120) return null;
   try {
     const result = Function(`"use strict"; return (${expression});`)();
@@ -116,8 +116,8 @@ export async function runNiroAI({ apiKey, messages }: NiroOptions) {
     max_output_tokens: 4000,
     reasoning: { effort: "high" },
   };
-  if (tools.length) body.tools = tools;
-  if (mustSearch) body.tool_choice = { type: "web_search_preview" };
+  if (tools.length) body["tools"] = tools;
+  if (mustSearch) body["tool_choice"] = { type: "web_search_preview" };
 
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
